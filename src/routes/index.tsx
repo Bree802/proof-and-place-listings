@@ -20,7 +20,10 @@ const MAX_ACCURACY = 50;
 const newCode = () => String(Math.floor(1000 + Math.random() * 9000));
 
 type Capture = { blob: Blob; url: string; ext: string; type: string; lat: number; lng: number; acc: number; code: string };
-const CLIP_SECONDS = 5;
+const CLIP_OPTIONS = [10, 30, 60, 180];
+const CLIP_DEFAULT = 30;
+const clipLabel = (s: number) => (s >= 60 ? `${s / 60} min` : `${s} sec`);
+const MAX_CLIP_BYTES = 200 * 1024 * 1024;
 function pickMime() {
   for (const t of ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]) {
     if (MediaRecorder.isTypeSupported(t)) return t;
@@ -61,6 +64,8 @@ function AddListing() {
   const [camReady, setCamReady] = useState(false);
   const [busy, setBusy] = useState<null | "gps" | "rec" | "save">(null);
   const [left, setLeft] = useState(0);
+  const [secs, setSecs] = useState(CLIP_DEFAULT);
+  const stopRef = useRef<(() => void) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
   const [form, setForm] = useState({ title: "", type: "house", rent: "", phone: "" });
@@ -161,19 +166,29 @@ function AddListing() {
     rec.onstop = () => {
       const type = (rec.mimeType || mime || "video/webm").split(";")[0] ?? "video/webm";
       const blob = new Blob(chunks, { type });
+      if (blob.size > MAX_CLIP_BYTES) {
+        setBusy(null);
+        stopCamera();
+        return setMsg(`That clip is too large to upload (${Math.round(blob.size / 1048576)} MB). Record a shorter one.`);
+      }
       setCapture({ blob, url: URL.createObjectURL(blob), ext: type.includes("mp4") ? "mp4" : "webm", type, lat, lng, acc, code: codeRef.current });
       setBusy(null);
       stopCamera();
     };
     setBusy("rec");
     rec.start(500);
-    let n = CLIP_SECONDS;
+    let n = secs;
     setLeft(n);
     const t = setInterval(() => {
       n -= 1;
       setLeft(n);
-      if (n <= 0) { clearInterval(t); rec.stop(); }
+      if (n <= 0) stopRef.current?.();
     }, 1000);
+    stopRef.current = () => {
+      clearInterval(t);
+      stopRef.current = null;
+      if (rec.state !== "inactive") rec.stop();
+    };
   };
 
   const retake = () => {
@@ -242,7 +257,21 @@ function AddListing() {
         </label>
 
         <section className="rounded-lg border bg-card p-3">
-          <h2 className="font-semibold">Proof video ({CLIP_SECONDS} seconds)</h2>
+          <h2 className="font-semibold">Proof video</h2>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Clip length">
+            {CLIP_OPTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={!!busy}
+                aria-pressed={secs === s}
+                onClick={() => setSecs(s)}
+                className={secs === s ? "btn-primary px-3 py-1 text-sm" : "btn-secondary px-3 py-1 text-sm"}
+              >
+                {clipLabel(s)}
+              </button>
+            ))}
+          </div>
           {!capture ? (
             <>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -260,8 +289,13 @@ function AddListing() {
                 )}
               </div>
               <button type="button" className="btn-primary mt-3 w-full" disabled={!camReady || !!busy} onClick={record}>
-                {busy === "gps" ? "Getting GPS…" : busy === "rec" ? `Recording… ${left}s` : "Record video"}
+                {busy === "gps" ? "Getting GPS…" : busy === "rec" ? `Recording… ${left}s left` : `Record ${clipLabel(secs)} video`}
               </button>
+              {busy === "rec" && (
+                <button type="button" className="btn-secondary mt-2 w-full" onClick={() => stopRef.current?.()}>
+                  Stop &amp; keep clip
+                </button>
+              )}
             </>
           ) : (
             <>
