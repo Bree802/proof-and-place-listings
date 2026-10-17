@@ -20,10 +20,10 @@ const MAX_ACCURACY = 50;
 const newCode = () => String(Math.floor(1000 + Math.random() * 9000));
 
 type Capture = { blob: Blob; url: string; ext: string; type: string; lat: number; lng: number; acc: number; code: string };
-const CLIP_OPTIONS = [10, 30, 60, 180];
-const CLIP_DEFAULT = 30;
-const clipLabel = (s: number) => (s >= 60 ? `${s / 60} min` : `${s} sec`);
-const MAX_CLIP_BYTES = 200 * 1024 * 1024;
+const CLIP_OPTIONS = [10, 30, 60];
+const CLIP_DEFAULT = 60;
+const clipLabel = (s: number) => `${s} sec`;
+const MAX_CLIP_BYTES = 50 * 1024 * 1024;
 function pickMime() {
   for (const t of ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]) {
     if (MediaRecorder.isTypeSupported(t)) return t;
@@ -74,9 +74,13 @@ function AddListing() {
   const drawLoop = () => {
     const v = videoRef.current, c = canvasRef.current;
     if (v && c && v.videoWidth) {
-      if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+      // Record at 720p even if the camera offers more.
+      const scale = Math.min(1, 1280 / v.videoWidth, 720 / v.videoHeight);
+      const w = Math.round(v.videoWidth * scale);
+      const h = Math.round(v.videoHeight * scale);
+      if (c.width !== w) { c.width = w; c.height = h; }
       const ctx = c.getContext("2d")!;
-      ctx.drawImage(v, 0, 0);
+      ctx.drawImage(v, 0, 0, w, h);
       const g = gpsRef.current;
       const lines = [
         `CODE ${codeRef.current}`,
