@@ -148,6 +148,8 @@
   --primary-foreground: oklch(0.99 0 0);
   --background: oklch(0.985 0.005 95);
   --stamp: oklch(0.88 0.18 95);
+  --proof-stamp-background: oklch(0 0 0 / 65%);
+  --proof-stamp-text: oklch(0.88 0.18 95);
 }
 @theme inline { --color-stamp: var(--stamp); }
 

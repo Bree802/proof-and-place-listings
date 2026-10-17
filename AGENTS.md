@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep capture validation, dimensions, codec fallback, and elapsed-time calculations in a browser-safe proof-recording module with rule tests so phone behavior and limits remain consistent.
+- Record a fixed canvas frame matched to camera orientation, keep the source video rendered offscreen, and clean up camera/recorder streams on navigation so mobile browsers do not leave cameras active.
+- Repair WebM duration before upload and refresh signed video links on playback retry so stored clips remain seekable and recover from expired links.
