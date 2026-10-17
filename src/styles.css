@@ -142,3 +142,18 @@
     color: var(--color-foreground);
   }
 }
+
+:root {
+  --primary: oklch(0.52 0.13 155);
+  --primary-foreground: oklch(0.99 0 0);
+  --background: oklch(0.985 0.005 95);
+  --stamp: oklch(0.88 0.18 95);
+}
+@theme inline { --color-stamp: var(--stamp); }
+
+@layer components {
+  .field { @apply mt-1 block w-full rounded-md border border-input bg-card px-3 py-3 text-base outline-none focus:ring-2 focus:ring-ring; }
+  .btn-primary { @apply inline-flex items-center justify-center rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50; }
+  .btn-secondary { @apply inline-flex items-center justify-center rounded-md border border-input bg-card px-4 py-3 font-medium text-foreground; }
+  .stamp { @apply rounded bg-foreground/60 px-2 py-1 font-mono text-sm font-bold text-stamp; }
+}
