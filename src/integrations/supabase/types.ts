@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      listings: {
+        Row: {
+          accuracy_m: number
+          capture_code: string
+          created_at: string
+          id: string
+          latitude: number
+          longitude: number
+          phone: string
+          photo_path: string
+          rent_ksh: number
+          title: string
+          type: string
+        }
+        Insert: {
+          accuracy_m: number
+          capture_code: string
+          created_at?: string
+          id?: string
+          latitude: number
+          longitude: number
+          phone: string
+          photo_path: string
+          rent_ksh: number
+          title: string
+          type: string
+        }
+        Update: {
+          accuracy_m?: number
+          capture_code?: string
+          created_at?: string
+          id?: string
+          latitude?: number
+          longitude?: number
+          phone?: string
+          photo_path?: string
+          rent_ksh?: number
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
