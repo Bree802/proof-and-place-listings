@@ -23,10 +23,11 @@ export type Database = {
           latitude: number
           longitude: number
           phone: string
-          photo_path: string
+          photo_path: string | null
           rent_ksh: number
           title: string
           type: string
+          video_path: string | null
         }
         Insert: {
           accuracy_m: number
@@ -36,10 +37,11 @@ export type Database = {
           latitude: number
           longitude: number
           phone: string
-          photo_path: string
+          photo_path?: string | null
           rent_ksh: number
           title: string
           type: string
+          video_path?: string | null
         }
         Update: {
           accuracy_m?: number
@@ -49,10 +51,11 @@ export type Database = {
           latitude?: number
           longitude?: number
           phone?: string
-          photo_path?: string
+          photo_path?: string | null
           rent_ksh?: number
           title?: string
           type?: string
+          video_path?: string | null
         }
         Relationships: []
       }
