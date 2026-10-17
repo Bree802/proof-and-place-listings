@@ -1,21 +1,52 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
+  staleTime: 0,
+  refetchInterval: 30 * 60 * 1000,
+  refetchOnWindowFocus: "always",
   queryFn: async () => {
     const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     if (!data.length) return [];
-    const withVideo = data.filter((d) => d.video_path);
+    const withVideo = data.flatMap((d) => d.video_path ? [{ id: d.id, path: d.video_path }] : []);
+    if (!withVideo.length) return data.map((d) => ({ ...d, url: null }));
     const { data: signed } = await supabase.storage
       .from("listing-photos")
-      .createSignedUrls(withVideo.map((d) => d.video_path!), 3600);
+      .createSignedUrls(withVideo.map((d) => d.path), 3600);
     const urls = new Map(withVideo.map((d, i) => [d.id, signed?.[i]?.signedUrl ?? null]));
     return data.map((d) => ({ ...d, url: urls.get(d.id) ?? null }));
   },
 });
+
+function ProofVideo({ url, path, title }: { url: string | null; path: string | null; title: string }) {
+  const [replacement, setReplacement] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const source = replacement ?? url;
+  const retry = async () => {
+    if (!path) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.storage.from("listing-photos").createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) { setFailed(true); return; }
+      setReplacement(data.signedUrl);
+      setFailed(false);
+    } catch { setFailed(true); }
+    finally { setLoading(false); }
+  };
+  return <>
+    {source && !failed && <video key={source} src={source} controls playsInline preload="metadata" onError={() => setFailed(true)} className="w-full" aria-label={`Proof video for ${title}`} />}
+    {(!source || failed) && <div className="space-y-2 p-3 text-sm" role="alert">
+      <p>Video could not load. Check your connection and retry. If it still fails, try an updated Safari or Chrome.</p>
+      {path && <Button type="button" variant="outline" disabled={loading} onClick={retry}>{loading ? "Loading…" : "Retry video"}</Button>}
+    </div>}
+  </>;
+}
 
 export const Route = createFileRoute("/listings")({
   head: () => ({
@@ -44,7 +75,7 @@ function Listings() {
       <ul className="space-y-4">
         {data.map((l) => (
           <li key={l.id} className="overflow-hidden rounded-lg border bg-card">
-            {l.url && <video src={l.url} controls playsInline preload="metadata" className="w-full" aria-label={`Proof video for ${l.title}`} />}
+            <ProofVideo url={l.url} path={l.video_path} title={l.title} />
             <div className="space-y-1 p-3 text-sm">
               <p className="text-base font-semibold">{l.title}</p>
               <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>

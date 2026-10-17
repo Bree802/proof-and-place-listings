@@ -1,6 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
+import fixWebmDuration from "fix-webm-duration";
+import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder } from "@/lib/proof-recording";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -16,20 +20,9 @@ export const Route = createFileRoute("/")({
   component: AddListing,
 });
 
-const MAX_ACCURACY = 50;
 const newCode = () => String(Math.floor(1000 + Math.random() * 9000));
-
 type Capture = { blob: Blob; url: string; ext: string; type: string; lat: number; lng: number; acc: number; code: string };
-const CLIP_OPTIONS = [10, 30, 60];
-const CLIP_DEFAULT = 60;
 const clipLabel = (s: number) => `${s} sec`;
-const MAX_CLIP_BYTES = 50 * 1024 * 1024;
-function pickMime() {
-  for (const t of ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]) {
-    if (MediaRecorder.isTypeSupported(t)) return t;
-  }
-  return "";
-}
 
 function cameraError(e: unknown): string {
   const name = (e as { name?: string })?.name;
@@ -40,19 +33,27 @@ function cameraError(e: unknown): string {
 }
 
 function geoError(e: GeolocationPositionError): string {
-  if (e.code === e.PERMISSION_DENIED) return "Location permission was denied. Allow location access to take the proof photo.";
+  if (e.code === e.PERMISSION_DENIED) return "Location permission was denied. Allow location access to record the proof video.";
   if (e.code === e.TIMEOUT) return "Getting your location took too long. Move to an open area and try again.";
   return "Your location could not be found. Turn on GPS and try again.";
 }
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((res, rej) =>
-    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }),
+    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }),
   );
 }
 
 function AddListing() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const mountedRef = useRef(false);
+  const cameraRequestRef = useRef(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deadlineRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [frame, setFrame] = useState({ width: 1280, height: 720 });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -74,39 +75,42 @@ function AddListing() {
   const drawLoop = () => {
     const v = videoRef.current, c = canvasRef.current;
     if (v && c && v.videoWidth) {
-      // Record at 720p even if the camera offers more.
-      const scale = Math.min(1, 1280 / v.videoWidth, 720 / v.videoHeight);
-      const w = Math.round(v.videoWidth * scale);
-      const h = Math.round(v.videoHeight * scale);
-      if (c.width !== w) { c.width = w; c.height = h; }
-      const ctx = c.getContext("2d")!;
-      ctx.drawImage(v, 0, 0, w, h);
+      const w = c.width, h = c.height;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      // Cover the fixed 720p frame without stretching the camera image.
+      const scale = Math.max(w / v.videoWidth, h / v.videoHeight);
+      const sw = w / scale, sh = h / scale;
+      ctx.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, w, h);
       const g = gpsRef.current;
       const lines = [
         `CODE ${codeRef.current}`,
         g ? `Lat ${g.lat.toFixed(6)}  Lng ${g.lng.toFixed(6)}  ±${Math.round(g.acc)}m` : "GPS: waiting…",
         new Date().toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "medium" }),
       ];
-      const fs = Math.max(18, Math.round(c.width / 32));
+      const fs = Math.max(18, Math.round(c.width / 40));
       ctx.font = `bold ${fs}px monospace`;
       const pad = fs * 0.6;
       const boxH = lines.length * fs * 1.3 + pad;
-      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillStyle = getComputedStyle(c).getPropertyValue("--proof-stamp-background").trim();
       ctx.fillRect(0, c.height - boxH, c.width, boxH);
-      ctx.fillStyle = "#ffd400";
-      lines.forEach((l, i) => ctx.fillText(l, pad, c.height - boxH + pad / 2 + fs * 1.3 * (i + 1) - fs * 0.25));
+      ctx.fillStyle = getComputedStyle(c).getPropertyValue("--proof-stamp-text").trim();
+      lines.forEach((l, i) => ctx.fillText(l, pad, c.height - boxH + pad / 2 + fs * 1.3 * (i + 1) - fs * 0.25, w - pad * 2));
     }
     rafRef.current = requestAnimationFrame(drawLoop);
   };
 
   const stopCamera = () => {
+    cameraRequestRef.current += 1;
     cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
-    setCamReady(false);
+    if (mountedRef.current) setCamReady(false);
   };
 
   const startCamera = async () => {
+    stopCamera();
+    const request = cameraRequestRef.current;
     setCamErr(null);
     gpsRef.current = null;
     const c = newCode();
@@ -120,23 +124,68 @@ function AddListing() {
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (!mountedRef.current || request !== cameraRequestRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      if (!mountedRef.current || request !== cameraRequestRef.current) return;
+      const v = videoRef.current, canvas = canvasRef.current;
+      if (!v || !canvas || !v.videoWidth) throw new Error("Camera has no frames");
+      const dimensions = recordingDimensions(v.videoWidth, v.videoHeight);
+      canvas.width = dimensions.width;
+      canvas.height = dimensions.height;
+      setFrame(dimensions);
+      stream.getVideoTracks().forEach((track) => {
+        track.onended = () => {
+          stopRef.current?.();
+          stopCamera();
+          if (mountedRef.current) setCamErr("The camera was interrupted. Tap Retry to reconnect.");
+        };
+      });
       setCamReady(true);
       cancelAnimationFrame(rafRef.current);
       rafRef.current = requestAnimationFrame(drawLoop);
     } catch (e) {
-      setCamErr(cameraError(e));
+      stopCamera();
+      if (mountedRef.current) setCamErr(cameraError(e));
     }
   };
 
+  const clearRecordingTimers = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (deadlineRef.current) clearTimeout(deadlineRef.current);
+    timerRef.current = null;
+    deadlineRef.current = null;
+    stopRef.current = null;
+  };
+
   useEffect(() => {
+    mountedRef.current = true;
     startCamera();
-    return stopCamera;
+    const interrupted = () => {
+      if (document.hidden && recorderRef.current?.state === "recording") {
+        setMsg("Recording stopped because the screen was hidden. Check the clip or record again.");
+        stopRef.current?.();
+      }
+    };
+    document.addEventListener("visibilitychange", interrupted);
+    return () => {
+      mountedRef.current = false;
+      clearRecordingTimers();
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      recordingStreamRef.current?.getTracks().forEach((t) => t.stop());
+      stopCamera();
+      document.removeEventListener("visibilitychange", interrupted);
+    };
   }, []);
+
+  useEffect(() => () => { if (capture) URL.revokeObjectURL(capture.url); }, [capture]);
 
   const record = async () => {
     const canvas = canvasRef.current;
@@ -152,51 +201,99 @@ function AddListing() {
       return setMsg(geoError(e as GeolocationPositionError));
     }
     const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
-    if (acc > MAX_ACCURACY) {
+    if (!mountedRef.current) return;
+    if (!validGPS(lat, lng, acc)) {
       setBusy(null);
       return setMsg(`GPS accuracy is ${Math.round(acc)} m. It must be ${MAX_ACCURACY} m or better — move outside and try again.`);
     }
     gpsRef.current = { lat, lng, acc };
-    const mime = pickMime();
+    const cameraTrack = streamRef.current?.getVideoTracks()[0];
+    if (!cameraTrack || cameraTrack.readyState !== "live") {
+      setBusy(null);
+      return setMsg("The camera disconnected. Tap Retry before recording.");
+    }
+    if (typeof canvas.captureStream !== "function") {
+      setBusy(null);
+      return setMsg("This browser cannot record stamped video. Open this page in an updated Safari or Chrome.");
+    }
+    // Include GPS on the very first recorded frame.
+    cancelAnimationFrame(rafRef.current);
+    drawLoop();
     let rec: MediaRecorder;
     try {
-      rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 2_500_000 } : undefined);
+      const output = canvas.captureStream(30);
+      recordingStreamRef.current = output;
+      rec = createRecorder(output);
+      recorderRef.current = rec;
     } catch {
+      recordingStreamRef.current?.getTracks().forEach((t) => t.stop());
       setBusy(null);
-      return setMsg("Video recording is not supported on this browser.");
+      return setMsg("Video recording is not supported on this browser. Try updated Safari or Chrome.");
     }
     const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    rec.onstop = () => {
-      const type = (rec.mimeType || mime || "video/webm").split(";")[0] ?? "video/webm";
-      const blob = new Blob(chunks, { type });
+    const capturedCode = codeRef.current;
+    let failed = false;
+    let startedAt = performance.now();
+    let stoppedAt = startedAt;
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onerror = () => {
+      failed = true;
+      setMsg("Recording failed. Tap Retry and record again.");
+      stopRef.current?.();
+    };
+    rec.onstop = async () => {
+      clearRecordingTimers();
+      recordingStreamRef.current?.getTracks().forEach((t) => t.stop());
+      recordingStreamRef.current = null;
+      recorderRef.current = null;
+      if (!mountedRef.current) return;
+      stopCamera();
+      const type = (rec.mimeType || chunks[0]?.type || "video/webm").split(";")[0] ?? "video/webm";
+      let blob = new Blob(chunks, { type });
+      if (failed || !blob.size) {
+        setBusy(null);
+        setCamErr("No usable video was recorded. Tap Retry.");
+        return;
+      }
       if (blob.size > MAX_CLIP_BYTES) {
         setBusy(null);
-        stopCamera();
-        return setMsg(`That clip is too large to upload (${Math.round(blob.size / 1048576)} MB). Record a shorter one.`);
+        setCamErr("The clip was too large. Tap Retry to record a shorter clip.");
+        return;
       }
-      setCapture({ blob, url: URL.createObjectURL(blob), ext: type.includes("mp4") ? "mp4" : "webm", type, lat, lng, acc, code: codeRef.current });
+      if (type.includes("webm")) {
+        try { blob = await fixWebmDuration(blob, Math.max(1, stoppedAt - startedAt), { logger: false }); }
+        catch { /* Keep a playable original if timing repair is unavailable. */ }
+      }
+      if (!mountedRef.current) return;
+      setCapture({ blob, url: URL.createObjectURL(blob), ext: type.includes("mp4") ? "mp4" : "webm", type, lat, lng, acc, code: capturedCode });
       setBusy(null);
-      stopCamera();
     };
+    try {
+      rec.start(500);
+    } catch {
+      rec.onstop = null;
+      recordingStreamRef.current?.getTracks().forEach((t) => t.stop());
+      recorderRef.current = null;
+      setBusy(null);
+      return setMsg("Could not start recording. Try again or use updated Safari or Chrome.");
+    }
+    startedAt = performance.now();
     setBusy("rec");
-    rec.start(500);
-    let n = secs;
-    setLeft(n);
-    const t = setInterval(() => {
-      n -= 1;
-      setLeft(n);
-      if (n <= 0) stopRef.current?.();
-    }, 1000);
+    setLeft(secs);
     stopRef.current = () => {
-      clearInterval(t);
-      stopRef.current = null;
+      stoppedAt = performance.now();
+      clearRecordingTimers();
       if (rec.state !== "inactive") rec.stop();
     };
+    timerRef.current = setInterval(() => {
+      const remaining = remainingSeconds(startedAt, performance.now(), secs);
+      setLeft(remaining);
+      if (!remaining) stopRef.current?.();
+    }, 200);
+    deadlineRef.current = setTimeout(() => stopRef.current?.(), secs * 1000);
   };
 
   const retake = () => {
-    if (capture) URL.revokeObjectURL(capture.url);
     setCapture(null);
     startCamera();
   };
@@ -205,7 +302,7 @@ function AddListing() {
     e.preventDefault();
     setMsg(null);
     if (!capture) return setMsg("Record a proof video with GPS before saving.");
-    if (capture.acc > MAX_ACCURACY) return setMsg("GPS accuracy is not good enough. Record again.");
+    if (!validGPS(capture.lat, capture.lng, capture.acc)) return setMsg("GPS accuracy is not good enough. Record again.");
     const rent = Number(form.rent);
     if (!form.title.trim() || !Number.isFinite(rent) || rent < 0) return setMsg("Fill in a title and a valid rent.");
     if (!/^\+?[0-9]{9,14}$/.test(form.phone.replace(/\s/g, ""))) return setMsg("Enter a valid phone number, e.g. 0712345678.");
@@ -229,6 +326,7 @@ function AddListing() {
     });
     setBusy(null);
     if (error) return setMsg("Saving failed. Please try again.");
+    await queryClient.invalidateQueries({ queryKey: ["listings"] });
     navigate({ to: "/listings" });
   };
 
@@ -264,7 +362,7 @@ function AddListing() {
           <h2 className="font-semibold">Proof video</h2>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Clip length">
             {CLIP_OPTIONS.map((s) => (
-              <button
+              <Button
                 key={s}
                 type="button"
                 disabled={!!busy}
@@ -273,7 +371,7 @@ function AddListing() {
                 className={secs === s ? "btn-primary px-3 py-1 text-sm" : "btn-secondary px-3 py-1 text-sm"}
               >
                 {clipLabel(s)}
-              </button>
+              </Button>
             ))}
           </div>
           {!capture ? (
@@ -281,40 +379,40 @@ function AddListing() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Your code: <span className="font-mono text-lg font-bold text-foreground">{code}</span>
               </p>
-              <div className="relative mt-2 aspect-[3/4] overflow-hidden rounded-md bg-muted">
-                <video ref={videoRef} playsInline muted autoPlay className="hidden" />
-                <canvas ref={canvasRef} className="h-full w-full object-cover" />
+              <div className={`relative mt-2 overflow-hidden rounded-md bg-muted ${frame.height > frame.width ? "aspect-[9/16]" : "aspect-video"}`}>
+                <video ref={videoRef} playsInline muted autoPlay className="pointer-events-none absolute h-px w-px opacity-0" />
+                <canvas ref={canvasRef} className="h-full w-full object-contain" />
                 {busy === "rec" && <span className="stamp absolute right-2 top-2">● REC {left}s</span>}
                 {camErr && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm">
                     <p>{camErr}</p>
-                    <button type="button" className="btn-secondary" onClick={startCamera}>Retry</button>
+                    <Button type="button" className="btn-secondary" onClick={startCamera}>Retry</Button>
                   </div>
                 )}
               </div>
-              <button type="button" className="btn-primary mt-3 w-full" disabled={!camReady || !!busy} onClick={record}>
+              <Button type="button" className="btn-primary mt-3 w-full" disabled={!camReady || !!busy} onClick={record}>
                 {busy === "gps" ? "Getting GPS…" : busy === "rec" ? `Recording… ${left}s left` : `Record ${clipLabel(secs)} video`}
-              </button>
+              </Button>
               {busy === "rec" && (
-                <button type="button" className="btn-secondary mt-2 w-full" onClick={() => stopRef.current?.()}>
+                <Button type="button" className="btn-secondary mt-2 w-full" onClick={() => stopRef.current?.()}>
                   Stop &amp; keep clip
-                </button>
+                </Button>
               )}
             </>
           ) : (
             <>
-              <video src={capture.url} controls playsInline className="mt-2 w-full rounded-md" />
+              <video src={capture.url} controls playsInline preload="metadata" aria-label="Recorded proof video" onError={() => setMsg("This clip could not play. Record again or try updated Safari or Chrome.")} className="mt-2 w-full rounded-md" />
               <p className="mt-2 text-sm text-muted-foreground">GPS accuracy ±{Math.round(capture.acc)} m · code {capture.code}</p>
-              <button type="button" className="btn-secondary mt-2 w-full" onClick={retake}>Record again</button>
+              <Button type="button" className="btn-secondary mt-2 w-full" disabled={!!busy} onClick={retake}>Record again</Button>
             </>
           )}
         </section>
 
         {msg && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{msg}</p>}
 
-        <button type="submit" className="btn-primary w-full" disabled={!!busy || !capture}>
+        <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture}>
           {busy === "save" ? "Saving…" : "Save listing"}
-        </button>
+        </Button>
       </form>
     </main>
   );
