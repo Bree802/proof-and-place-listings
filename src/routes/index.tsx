@@ -159,7 +159,7 @@ function AddListing() {
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => {
-      const type = (rec.mimeType || mime || "video/webm").split(";")[0];
+      const type = (rec.mimeType || mime || "video/webm").split(";")[0] ?? "video/webm";
       const blob = new Blob(chunks, { type });
       setCapture({ blob, url: URL.createObjectURL(blob), ext: type.includes("mp4") ? "mp4" : "webm", type, lat, lng, acc, code: codeRef.current });
       setBusy(null);
