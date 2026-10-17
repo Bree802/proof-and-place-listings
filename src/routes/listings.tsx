@@ -8,10 +8,12 @@ const listingsQuery = queryOptions({
     const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     if (!data.length) return [];
+    const withVideo = data.filter((d) => d.video_path);
     const { data: signed } = await supabase.storage
       .from("listing-photos")
-      .createSignedUrls(data.map((d) => d.photo_path), 3600);
-    return data.map((d, i) => ({ ...d, url: signed?.[i]?.signedUrl ?? null }));
+      .createSignedUrls(withVideo.map((d) => d.video_path!), 3600);
+    const urls = new Map(withVideo.map((d, i) => [d.id, signed?.[i]?.signedUrl ?? null]));
+    return data.map((d) => ({ ...d, url: urls.get(d.id) ?? null }));
   },
 });
 
@@ -19,9 +21,9 @@ export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
       { title: "Saved listings — Listing Capture" },
-      { name: "description", content: "Saved listings with GPS-stamped proof photos." },
+      { name: "description", content: "Saved listings with GPS-stamped proof videos." },
       { property: "og:title", content: "Saved listings — Listing Capture" },
-      { property: "og:description", content: "Saved listings with GPS-stamped proof photos." },
+      { property: "og:description", content: "Saved listings with GPS-stamped proof videos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -42,7 +44,7 @@ function Listings() {
       <ul className="space-y-4">
         {data.map((l) => (
           <li key={l.id} className="overflow-hidden rounded-lg border bg-card">
-            {l.url && <img src={l.url} alt={`Proof photo for ${l.title}`} className="w-full" loading="lazy" />}
+            {l.url && <video src={l.url} controls playsInline preload="metadata" className="w-full" aria-label={`Proof video for ${l.title}`} />}
             <div className="space-y-1 p-3 text-sm">
               <p className="text-base font-semibold">{l.title}</p>
               <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
