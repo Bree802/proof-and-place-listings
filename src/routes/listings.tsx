@@ -51,9 +51,9 @@ function ProofVideo({ url, path, title }: { url: string | null; path: string | n
 export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
-      { title: "Saved listings — Listing Capture" },
+      { title: "Saved listings — Keja Direct" },
       { name: "description", content: "Saved listings with GPS-stamped proof videos." },
-      { property: "og:title", content: "Saved listings — Listing Capture" },
+      { property: "og:title", content: "Saved listings — Keja Direct" },
       { property: "og:description", content: "Saved listings with GPS-stamped proof videos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
