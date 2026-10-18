@@ -48,12 +48,49 @@ function ProofVideo({ url, path, title }: { url: string | null; path: string | n
   </>;
 }
 
+const REPORT_REASONS = [
+  { value: "viewing_fee", label: "Asked for a viewing fee" },
+  { value: "payment_before_viewing", label: "Insisted on deposit/rent before viewing" },
+  { value: "units_not_updated", label: "Units available not updated for over 7 days" },
+] as const;
+
+function ReportForm({ listingId }: { listingId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<string>(REPORT_REASONS[0].value);
+  const [details, setDetails] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  if (status === "sent") return <p className="pt-2 text-sm font-medium text-primary" role="status">Thank you — your report was sent.</p>;
+  if (!open) return <Button type="button" variant="outline" size="sm" className="mt-2 text-destructive" onClick={() => setOpen(true)}>Report caretaker/landlord</Button>;
+  const send = async () => {
+    setStatus("sending");
+    const { error } = await supabase.from("reports").insert({ listing_id: listingId, reason, details: details.trim().slice(0, 500) || null });
+    setStatus(error ? "error" : "sent");
+  };
+  return (
+    <div className="mt-2 space-y-2 rounded-md border p-3">
+      <p className="font-semibold">What happened?</p>
+      {REPORT_REASONS.map((r) => (
+        <label key={r.value} className="flex items-start gap-2">
+          <input type="radio" name={`reason-${listingId}`} checked={reason === r.value} onChange={() => setReason(r.value)} className="mt-1" />
+          <span>{r.label}</span>
+        </label>
+      ))}
+      <textarea className="field" rows={2} maxLength={500} placeholder="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value)} />
+      {status === "error" && <p className="text-destructive" role="alert">Report could not be sent. Check your connection and try again.</p>}
+      <div className="flex gap-2">
+        <Button type="button" disabled={status === "sending"} onClick={send}>{status === "sending" ? "Sending…" : "Send report"}</Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
-      { title: "Saved listings — Listing Capture" },
+      { title: "Saved listings — Keja Direct" },
       { name: "description", content: "Saved listings with GPS-stamped proof videos." },
-      { property: "og:title", content: "Saved listings — Listing Capture" },
+      { property: "og:title", content: "Saved listings — Keja Direct" },
       { property: "og:description", content: "Saved listings with GPS-stamped proof videos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -68,7 +105,7 @@ function Listings() {
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Listings</h1>
+        <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Listings</h1></div>
         <Link to="/" className="btn-primary text-sm">+ Add</Link>
       </header>
       {data.length === 0 && <p className="text-muted-foreground">No listings yet.</p>}
@@ -84,6 +121,7 @@ function Listings() {
                 {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
               </p>
               <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
+              <ReportForm listingId={l.id} />
             </div>
           </li>
         ))}

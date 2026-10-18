@@ -9,9 +9,9 @@ import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, rec
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Add listing — Listing Capture" },
+      { title: "Add listing — Keja Direct" },
       { name: "description", content: "Add a house or shop listing with a live GPS-stamped proof video." },
-      { property: "og:title", content: "Add listing — Listing Capture" },
+      { property: "og:title", content: "Add listing — Keja Direct" },
       { property: "og:description", content: "Add a house or shop listing with a live GPS-stamped proof video." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -333,7 +333,7 @@ function AddListing() {
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Add listing</h1>
+        <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Add listing</h1></div>
         <Link to="/listings" className="text-sm font-medium text-primary underline">View listings</Link>
       </header>
 

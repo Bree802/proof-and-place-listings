@@ -78,10 +78,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Listing Capture" },
+      { title: "Keja Direct" },
       { name: "description", content: "Capture rental listings with GPS-stamped proof photos" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Listing Capture" },
+      { property: "og:title", content: "Keja Direct" },
       { property: "og:description", content: "Capture rental listings with GPS-stamped proof photos" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
