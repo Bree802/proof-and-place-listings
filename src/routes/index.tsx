@@ -333,7 +333,7 @@ function AddListing() {
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Add listing</h1>
+        <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Add listing</h1></div>
         <Link to="/listings" className="text-sm font-medium text-primary underline">View listings</Link>
       </header>
 
