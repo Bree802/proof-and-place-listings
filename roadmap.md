@@ -6,3 +6,8 @@
 - [x] Check phone-sized 60-second recording, GPS rejection, and saved playback with simulated camera/GPS
 - [x] Fix camera lifecycle, recording errors, and playback issues found
 - [x] Report actual-phone camera/GPS testing as requiring the user's device
+
+- [ ] Store available-unit counts and server-timed updates; hide zero-unit listings.
+- [ ] Immediately hide outdated-availability reports pending Brenda's review, including video access.
+- [ ] Add secure caretaker updates and administrator review, with sign-in.
+- [ ] Verify availability/report rules and signed-in flows; identify any account setup blocker.
