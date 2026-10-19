@@ -13,3 +13,4 @@
 - Record a fixed canvas frame matched to camera orientation, keep the source video rendered offscreen, and clean up camera/recorder streams on navigation so mobile browsers do not leave cameras active.
 - Repair WebM duration before upload and refresh signed video links on playback retry so stored clips remain seekable and recover from expired links.
 - Normalize save failure diagnostics in a browser-safe helper so returned and thrown errors retain their step and file-size context consistently.
+- Keep refund requests as private, insert-only renter intake with database-default pending status; renter input must never approve refunds or initiate payments.
