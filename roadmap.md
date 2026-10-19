@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add refund controls for personally verified fake listings and listings with no remaining units; clarify which payment is refunded and whether refunds are manual or automatic.
+
 - [x] Replace generic save connection warnings with actual error details, failed step, and video file size.
 
 - [x] Proof clip length: user-selectable, capped at 60 seconds (picker 10/30/60, default 60)
