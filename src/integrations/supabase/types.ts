@@ -59,6 +59,47 @@ export type Database = {
         }
         Relationships: []
       }
+      refund_requests: {
+        Row: {
+          contact_phone: string
+          created_at: string
+          details: string | null
+          id: string
+          listing_id: string
+          payment_reference: string
+          reason: string
+          status: string
+        }
+        Insert: {
+          contact_phone: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          listing_id: string
+          payment_reference: string
+          reason: string
+          status?: string
+        }
+        Update: {
+          contact_phone?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          listing_id?: string
+          payment_reference?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refund_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string
