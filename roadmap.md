@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Add refund controls for personally verified fake listings and listings with no remaining units; clarify which payment is refunded and whether refunds are manual or automatic.
+- [ ] Add private renter refund requests for listing-access payments, pending Brenda's review, and verify submission and eligibility rules.
 
 - [x] Replace generic save connection warnings with actual error details, failed step, and video file size.
 
