@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import fixWebmDuration from "fix-webm-duration";
+import { describeSaveError, type SaveStep } from "@/lib/save-error";
 import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder } from "@/lib/proof-recording";
 
 export const Route = createFileRoute("/")({
@@ -307,12 +308,12 @@ function AddListing() {
     if (!form.title.trim() || !Number.isFinite(rent) || rent < 0) return setMsg("Fill in a title and a valid rent.");
     if (!/^\+?[0-9]{9,14}$/.test(form.phone.replace(/\s/g, ""))) return setMsg("Enter a valid phone number, e.g. 0712345678.");
     setBusy("save");
+    let step: SaveStep = "upload to storage";
+    try {
     const path = `${crypto.randomUUID()}.${capture.ext}`;
     const up = await supabase.storage.from("listing-photos").upload(path, capture.blob, { contentType: capture.type });
-    if (up.error) {
-      setBusy(null);
-      return setMsg("Video upload failed. Check your connection and try again.");
-    }
+    if (up.error) throw up.error;
+    step = "insert into the database";
     const { error } = await supabase.from("listings").insert({
       title: form.title.trim(),
       type: form.type,
@@ -324,8 +325,13 @@ function AddListing() {
       accuracy_m: capture.acc,
       capture_code: capture.code,
     });
-    setBusy(null);
-    if (error) return setMsg("Saving failed. Please try again.");
+    if (error) throw error;
+    } catch (error) {
+      setMsg(describeSaveError(error, step, capture.blob.size));
+      return;
+    } finally {
+      setBusy(null);
+    }
     await queryClient.invalidateQueries({ queryKey: ["listings"] });
     navigate({ to: "/listings" });
   };
@@ -408,7 +414,7 @@ function AddListing() {
           )}
         </section>
 
-        {msg && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{msg}</p>}
+        {msg && <p role="alert" className="whitespace-pre-wrap break-words rounded-md bg-destructive/10 p-3 text-sm text-destructive">{msg}</p>}
 
         <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture}>
           {busy === "save" ? "Saving…" : "Save listing"}

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Replace generic save connection warnings with actual error details, failed step, and video file size.
+
 - [x] Proof clip length: user-selectable, capped at 60 seconds (picker 10/30/60, default 60)
 - [x] Record at 720p resolution explicitly (1280×720 landscape or 720×1280 portrait)
 - [x] Verify build passes after edits
