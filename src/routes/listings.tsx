@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RefundRequestForm } from "@/components/refund-request-form";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -122,6 +123,7 @@ function Listings() {
               </p>
               <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
               <ReportForm listingId={l.id} />
+              <RefundRequestForm listingId={l.id} />
             </div>
           </li>
         ))}
