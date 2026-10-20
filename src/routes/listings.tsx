@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
+import { ListingAlerts } from "@/components/listing-alerts";
+import type { Tables } from "@/integrations/supabase/types";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -90,9 +92,9 @@ export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
       { title: "Saved listings — Keja Direct" },
-      { name: "description", content: "Saved listings with GPS-stamped proof videos." },
+      { name: "description", content: "Browse GPS-stamped rental listings and follow areas for new-house alerts on Keja Direct." },
       { property: "og:title", content: "Saved listings — Keja Direct" },
-      { property: "og:description", content: "Saved listings with GPS-stamped proof videos." },
+      { property: "og:description", content: "Browse GPS-stamped rental listings and follow areas for new-house alerts on Keja Direct." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -103,19 +105,26 @@ export const Route = createFileRoute("/listings")({
 
 function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
+  const [selected, setSelected] = useState<Tables<"listings"> | null>(null);
+  const displayed = selected && !data.some((listing) => listing.id === selected.id) ? [{ ...selected, url: null }, ...data] : data;
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
         <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Listings</h1></div>
         <Link to="/" className="btn-primary text-sm">+ Add</Link>
       </header>
-      {data.length === 0 && <p className="text-muted-foreground">No listings yet.</p>}
+      <ListingAlerts onView={(listing) => {
+        setSelected(listing);
+        requestAnimationFrame(() => document.getElementById(`listing-${listing.id}`)?.scrollIntoView({ block: "start" }));
+      }} />
+      {displayed.length === 0 && <p className="text-muted-foreground">No listings yet.</p>}
       <ul className="space-y-4">
-        {data.map((l) => (
-          <li key={l.id} className="overflow-hidden rounded-lg border bg-card">
+        {displayed.map((l) => (
+          <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
             <ProofVideo url={l.url} path={l.video_path} title={l.title} />
             <div className="space-y-1 p-3 text-sm">
               <p className="text-base font-semibold">{l.title}</p>
+              {l.area && <p className="capitalize text-muted-foreground">{l.area}</p>}
               <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
               <p><a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
               <p className="font-mono text-xs text-muted-foreground">

@@ -14,3 +14,4 @@
 - Repair WebM duration before upload and refresh signed video links on playback retry so stored clips remain seekable and recover from expired links.
 - Normalize save failure diagnostics in a browser-safe helper so returned and thrown errors retain their step and file-size context consistently.
 - Keep refund requests as private, insert-only renter intake with database-default pending status; renter input must never approve refunds or initiate payments.
+- Keep area-alert matching and preference parsing in a browser-safe tested module; canonical listing areas live in the database, while opted-in areas and read state are device-local and hydrated after mount because no renter account system exists.

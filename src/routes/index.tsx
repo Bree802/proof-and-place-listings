@@ -70,7 +70,7 @@ function AddListing() {
   const stopRef = useRef<(() => void) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
-  const [form, setForm] = useState({ title: "", type: "house", rent: "", phone: "" });
+  const [form, setForm] = useState({ title: "", area: "", type: "house", rent: "", phone: "" });
 
   // Draw the live camera + stamp onto the canvas every frame; the canvas is what gets recorded.
   const drawLoop = () => {
@@ -316,6 +316,7 @@ function AddListing() {
     step = "insert into the database";
     const { error } = await supabase.from("listings").insert({
       title: form.title.trim(),
+      area: form.area.trim(),
       type: form.type,
       rent_ksh: Math.round(rent),
       phone: form.phone.replace(/\s/g, ""),
@@ -333,6 +334,7 @@ function AddListing() {
       setBusy(null);
     }
     await queryClient.invalidateQueries({ queryKey: ["listings"] });
+    await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
     navigate({ to: "/listings" });
   };
 
@@ -347,6 +349,10 @@ function AddListing() {
         <label className="block">
           <span className="text-sm font-medium">Title</span>
           <input className="field" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="2-bedroom, Kilimani" />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium">Area / neighbourhood</span>
+          <input className="field" required maxLength={120} value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder="e.g. Kilimani" />
         </label>
         <label className="block">
           <span className="text-sm font-medium">Type</span>
