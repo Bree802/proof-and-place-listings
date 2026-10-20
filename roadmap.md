@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Add opt-in, device-local in-site alerts for new house listings in chosen areas; add area entry and verify matching, read state, and persistence.
+- [ ] Check refund completion, finish request verification, and explain any remaining review/payment work to Brenda.
+
 - [ ] Add private renter refund requests for listing-access payments, pending Brenda's review, and verify submission and eligibility rules.
 
 - [x] Replace generic save connection warnings with actual error details, failed step, and video file size.
