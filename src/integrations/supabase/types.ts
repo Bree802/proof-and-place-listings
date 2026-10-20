@@ -17,6 +17,7 @@ export type Database = {
       listings: {
         Row: {
           accuracy_m: number
+          area: string | null
           capture_code: string
           created_at: string
           id: string
@@ -31,6 +32,7 @@ export type Database = {
         }
         Insert: {
           accuracy_m: number
+          area?: string | null
           capture_code: string
           created_at?: string
           id?: string
@@ -45,6 +47,7 @@ export type Database = {
         }
         Update: {
           accuracy_m?: number
+          area?: string | null
           capture_code?: string
           created_at?: string
           id?: string
