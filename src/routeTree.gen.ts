@@ -10,11 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ListingsRouteImport } from './routes/listings'
+import { Route as RefundsRouteImport } from './routes/refunds'
+import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
+import { Route as ApiPublicProofIdRouteImport } from './routes/api/public/proof/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListingsRoute = ListingsRouteImport.update({
@@ -22,31 +36,83 @@ const ListingsRoute = ListingsRouteImport.update({
   path: '/listings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedManageRoute = AuthenticatedManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicProofIdRoute = ApiPublicProofIdRouteImport.update({
+  id: '/api/public/proof/$id',
+  path: '/api/public/proof/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
+  '/refunds': typeof RefundsRoute
+  '/manage': typeof AuthenticatedManageRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
+  '/refunds': typeof RefundsRoute
+  '/manage': typeof AuthenticatedManageRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
+  '/refunds': typeof RefundsRoute
+  '/_authenticated/manage': typeof AuthenticatedManageRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/listings'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/listings'
+    | '/refunds'
+    | '/manage'
+    | '/api/public/proof/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/listings'
-  id: '__root__' | '/' | '/listings'
+  to:
+    | '/'
+    | '/auth'
+    | '/listings'
+    | '/refunds'
+    | '/manage'
+    | '/api/public/proof/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/listings'
+    | '/refunds'
+    | '/_authenticated/manage'
+    | '/api/public/proof/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   ListingsRoute: typeof ListingsRoute
+  RefundsRoute: typeof RefundsRoute
+  ApiPublicProofIdRoute: typeof ApiPublicProofIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +124,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listings': {
       id: '/listings'
       path: '/listings'
@@ -65,12 +145,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/manage': {
+      id: '/_authenticated/manage'
+      path: '/manage'
+      fullPath: '/manage'
+      preLoaderRoute: typeof AuthenticatedManageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/proof/$id': {
+      id: '/api/public/proof/$id'
+      path: '/api/public/proof/$id'
+      fullPath: '/api/public/proof/$id'
+      preLoaderRoute: typeof ApiPublicProofIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedManageRoute: typeof AuthenticatedManageRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedManageRoute: AuthenticatedManageRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   ListingsRoute: ListingsRoute,
+  RefundsRoute: RefundsRoute,
+  ApiPublicProofIdRoute: ApiPublicProofIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

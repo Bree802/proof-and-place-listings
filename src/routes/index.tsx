@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import fixWebmDuration from "fix-webm-duration";
 import { describeSaveError, type SaveStep } from "@/lib/save-error";
+import { useAccount } from "@/components/account-nav";
+import { unitsSchema } from "@/lib/availability";
 import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder } from "@/lib/proof-recording";
 
 export const Route = createFileRoute("/")({
@@ -46,6 +48,7 @@ function getPosition(): Promise<GeolocationPosition> {
 }
 
 function AddListing() {
+  const { user } = useAccount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const mountedRef = useRef(false);
@@ -70,7 +73,7 @@ function AddListing() {
   const stopRef = useRef<(() => void) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
-  const [form, setForm] = useState({ title: "", area: "", type: "house", rent: "", phone: "" });
+  const [form, setForm] = useState({ title: "", area: "", type: "house", rent: "", phone: "", units: "" });
 
   // Draw the live camera + stamp onto the canvas every frame; the canvas is what gets recorded.
   const drawLoop = () => {
@@ -303,6 +306,9 @@ function AddListing() {
     e.preventDefault();
     setMsg(null);
     if (!capture) return setMsg("Record a proof video with GPS before saving.");
+    if (!user) return setMsg("Sign in before saving so only you can update your listing.");
+    const units = unitsSchema.safeParse(Number(form.units));
+    if (!form.units.trim() || !units.success) return setMsg("Enter a whole number of available units, 0 or more.");
     if (!validGPS(capture.lat, capture.lng, capture.acc)) return setMsg("GPS accuracy is not good enough. Record again.");
     const rent = Number(form.rent);
     if (!form.title.trim() || !Number.isFinite(rent) || rent < 0) return setMsg("Fill in a title and a valid rent.");
@@ -310,12 +316,14 @@ function AddListing() {
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
-    const path = `${crypto.randomUUID()}.${capture.ext}`;
+    const path = `${user.id}/${crypto.randomUUID()}.${capture.ext}`;
     const up = await supabase.storage.from("listing-photos").upload(path, capture.blob, { contentType: capture.type });
     if (up.error) throw up.error;
     step = "insert into the database";
     const { error } = await supabase.from("listings").insert({
       title: form.title.trim(),
+      owner_id: user.id,
+      available_units: units.data,
       area: form.area.trim(),
       type: form.type,
       rent_ksh: Math.round(rent),
@@ -335,7 +343,8 @@ function AddListing() {
     }
     await queryClient.invalidateQueries({ queryKey: ["listings"] });
     await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
-    navigate({ to: "/listings" });
+    await queryClient.invalidateQueries({ queryKey: ["management"] });
+    navigate({ to: "/manage" });
   };
 
   return (
@@ -346,6 +355,7 @@ function AddListing() {
       </header>
 
       <form onSubmit={submit} className="space-y-4">
+        {!user && <Button asChild variant="outline"><Link to="/auth">Sign in to save a listing</Link></Button>}
         <label className="block">
           <span className="text-sm font-medium">Title</span>
           <input className="field" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="2-bedroom, Kilimani" />
@@ -370,6 +380,7 @@ function AddListing() {
           <input className="field" required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="0712 345 678" />
         </label>
 
+        <label className="block"><span className="text-sm font-medium">Available units</span><input className="field" type="number" min={0} max={2147483647} step={1} required value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })} /></label>
         <section className="rounded-lg border bg-card p-3">
           <h2 className="font-semibold">Proof video</h2>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Clip length">
