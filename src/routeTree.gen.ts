@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsRouteImport } from './routes/listings'
+import { Route as ApiPublicProofIdRouteImport } from './routes/api/public/proof/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const ListingsRoute = ListingsRouteImport.update({
   path: '/listings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicProofIdRoute = ApiPublicProofIdRouteImport.update({
+  id: '/api/public/proof/$id',
+  path: '/api/public/proof/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/listings': typeof ListingsRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/listings': typeof ListingsRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/listings': typeof ListingsRoute
+  '/api/public/proof/$id': typeof ApiPublicProofIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/listings'
+  fullPaths: '/' | '/listings' | '/api/public/proof/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/listings'
-  id: '__root__' | '/' | '/listings'
+  to: '/' | '/listings' | '/api/public/proof/$id'
+  id: '__root__' | '/' | '/listings' | '/api/public/proof/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ListingsRoute: typeof ListingsRoute
+  ApiPublicProofIdRoute: typeof ApiPublicProofIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/proof/$id': {
+      id: '/api/public/proof/$id'
+      path: '/api/public/proof/$id'
+      fullPath: '/api/public/proof/$id'
+      preLoaderRoute: typeof ApiPublicProofIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ListingsRoute: ListingsRoute,
+  ApiPublicProofIdRoute: ApiPublicProofIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
