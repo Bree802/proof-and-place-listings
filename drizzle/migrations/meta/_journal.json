@@ -43,6 +43,13 @@
       "when": 1792517736763,
       "tag": "0005_add_listing_area",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792633449917,
+      "tag": "0006_secure_availability_and_review",
+      "breakpoints": true
     }
   ]
 }

@@ -18,46 +18,61 @@ export type Database = {
         Row: {
           accuracy_m: number
           area: string | null
+          availability_updated_at: string | null
+          available_units: number | null
           capture_code: string
           created_at: string
           id: string
           latitude: number
           longitude: number
+          owner_id: string | null
           phone: string
           photo_path: string | null
           rent_ksh: number
+          review_required: boolean
           title: string
           type: string
+          verified_fake: boolean
           video_path: string | null
         }
         Insert: {
           accuracy_m: number
           area?: string | null
+          availability_updated_at?: string | null
+          available_units?: number | null
           capture_code: string
           created_at?: string
           id?: string
           latitude: number
           longitude: number
+          owner_id?: string | null
           phone: string
           photo_path?: string | null
           rent_ksh: number
+          review_required?: boolean
           title: string
           type: string
+          verified_fake?: boolean
           video_path?: string | null
         }
         Update: {
           accuracy_m?: number
           area?: string | null
+          availability_updated_at?: string | null
+          available_units?: number | null
           capture_code?: string
           created_at?: string
           id?: string
           latitude?: number
           longitude?: number
+          owner_id?: string | null
           phone?: string
           photo_path?: string | null
           rent_ksh?: number
+          review_required?: boolean
           title?: string
           type?: string
+          verified_fake?: boolean
           video_path?: string | null
         }
         Relationships: []
@@ -71,6 +86,10 @@ export type Database = {
           listing_id: string
           payment_reference: string
           reason: string
+          refund_payment_reference: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: string
         }
         Insert: {
@@ -81,6 +100,10 @@ export type Database = {
           listing_id: string
           payment_reference: string
           reason: string
+          refund_payment_reference?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
         }
         Update: {
@@ -91,6 +114,10 @@ export type Database = {
           listing_id?: string
           payment_reference?: string
           reason?: string
+          refund_payment_reference?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
         }
         Relationships: [
@@ -110,6 +137,9 @@ export type Database = {
           id: string
           listing_id: string
           reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
         }
         Insert: {
           created_at?: string
@@ -117,6 +147,9 @@ export type Database = {
           id?: string
           listing_id: string
           reason: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
         }
         Update: {
           created_at?: string
@@ -124,6 +157,9 @@ export type Database = {
           id?: string
           listing_id?: string
           reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
         }
         Relationships: [
           {
@@ -135,15 +171,57 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      review_listing: {
+        Args: {
+          _decision: string
+          _listing_id: string
+          _report_id: string
+          _units: number
+        }
+        Returns: undefined
+      }
+      review_refund: {
+        Args: {
+          _notes: string
+          _payment_reference: string
+          _request_id: string
+          _status: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -270,6 +348,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const
