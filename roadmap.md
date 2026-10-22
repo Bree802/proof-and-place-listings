@@ -18,3 +18,5 @@
 - [ ] Immediately hide outdated-availability reports pending Brenda's review, including video access.
 - [ ] Add secure caretaker updates and administrator review, with sign-in.
 - [ ] Verify availability/report rules and signed-in flows; identify any account setup blocker.
+
+- [ ] Finish protected refund/report review and manual payment tracking; require Brenda's signed-in account before granting administrator access.
