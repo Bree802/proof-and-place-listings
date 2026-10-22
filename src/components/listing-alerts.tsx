@@ -33,6 +33,7 @@ export function ListingAlerts({ onView }: { onView: (listing: Tables<"listings">
       const listings: Tables<"listings">[] = [];
       for (let offset = 0; ; offset += 1000) {
         const { data, error: fetchError } = await supabase.from("listings").select("*")
+          .gt("available_units", 0).eq("review_required", false).eq("verified_fake", false)
           .eq("type", "house").in("area", preferences.areas.map((watch) => watch.area))
           .gt("created_at", earliest).order("created_at", { ascending: false }).order("id")
           .range(offset, offset + 999);

@@ -50,6 +50,13 @@
       "when": 1792633449917,
       "tag": "0006_secure_availability_and_review",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792633606462,
+      "tag": "0007_harden_review_transitions",
+      "breakpoints": true
     }
   ]
 }

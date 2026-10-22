@@ -15,3 +15,8 @@
 - Normalize save failure diagnostics in a browser-safe helper so returned and thrown errors retain their step and file-size context consistently.
 - Keep refund requests as private, insert-only renter intake with database-default pending status; renter input must never approve refunds or initiate payments.
 - Keep area-alert matching and preference parsing in a browser-safe tested module; canonical listing areas live in the database, while opted-in areas and read state are device-local and hydrated after mount because no renter account system exists.
+- Require authenticated listing ownership for creation and unit-count updates; legacy ownerless listings require administrator confirmation rather than inferred ownership.
+- Enforce public listing visibility in RLS and serve proof through a no-store, range-capable visibility-checked endpoint so hidden listings cannot issue reusable public video links.
+- Keep administrator privileges in protected user_roles rows; protected management server functions use bearer authentication and database-checked review RPCs, with no first-user automatic administrator assignment.
+- Track refund approval and externally completed payment separately; require confirmed eligibility and a real payment reference before recording a refund as paid.
+- Keep whole-unit validation and visibility/refund predicates in the browser-safe availability module with rule tests.
