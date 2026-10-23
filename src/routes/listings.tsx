@@ -1,52 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
 import type { Tables } from "@/integrations/supabase/types";
+import { getPublicListings } from "@/lib/listings.functions";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
   staleTime: 0,
-  refetchInterval: 30 * 60 * 1000,
+  refetchInterval: 60_000,
   refetchOnWindowFocus: "always",
-  queryFn: async () => {
-    const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false }).limit(100);
-    if (error) throw error;
-    if (!data.length) return [];
-    const withVideo = data.flatMap((d) => d.video_path ? [{ id: d.id, path: d.video_path }] : []);
-    if (!withVideo.length) return data.map((d) => ({ ...d, url: null }));
-    const { data: signed } = await supabase.storage
-      .from("listing-photos")
-      .createSignedUrls(withVideo.map((d) => d.path), 3600);
-    const urls = new Map(withVideo.map((d, i) => [d.id, signed?.[i]?.signedUrl ?? null]));
-    return data.map((d) => ({ ...d, url: urls.get(d.id) ?? null }));
-  },
+  queryFn: () => getPublicListings(),
 });
 
-function ProofVideo({ url, path, title }: { url: string | null; path: string | null; title: string }) {
-  const [replacement, setReplacement] = useState<string | null>(null);
+function ProofVideo({ id, path, title }: { id: string; path: string | null; title: string }) {
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const source = replacement ?? url;
-  const retry = async () => {
-    if (!path) return;
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.storage.from("listing-photos").createSignedUrl(path, 3600);
-      if (error || !data?.signedUrl) { setFailed(true); return; }
-      setReplacement(data.signedUrl);
-      setFailed(false);
-    } catch { setFailed(true); }
-    finally { setLoading(false); }
-  };
+  const source = path ? `/api/public/proof/${id}?retry=${attempt}` : null;
   return <>
     {source && !failed && <video key={source} src={source} controls playsInline preload="metadata" onError={() => setFailed(true)} className="w-full" aria-label={`Proof video for ${title}`} />}
     {(!source || failed) && <div className="space-y-2 p-3 text-sm" role="alert">
-      <p>Video could not load. Check your connection and retry. If it still fails, try an updated Safari or Chrome.</p>
-      {path && <Button type="button" variant="outline" disabled={loading} onClick={retry}>{loading ? "Loading…" : "Retry video"}</Button>}
+      <p>Video is unavailable or could not play. Retry, or try an updated Safari or Chrome.</p>
+      {path && <Button type="button" variant="outline" onClick={() => { setAttempt((value) => value + 1); setFailed(false); }}>Retry video</Button>}
     </div>}
   </>;
 }
@@ -58,6 +36,7 @@ const REPORT_REASONS = [
 ] as const;
 
 function ReportForm({ listingId }: { listingId: string }) {
+  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>(REPORT_REASONS[0].value);
   const [details, setDetails] = useState("");
@@ -66,8 +45,12 @@ function ReportForm({ listingId }: { listingId: string }) {
   if (!open) return <Button type="button" variant="outline" size="sm" className="mt-2 text-destructive" onClick={() => setOpen(true)}>Report caretaker/landlord</Button>;
   const send = async () => {
     setStatus("sending");
-    const { error } = await supabase.from("reports").insert({ listing_id: listingId, reason, details: details.trim().slice(0, 500) || null });
-    setStatus(error ? "error" : "sent");
+    try {
+      const { error } = await supabase.from("reports").insert({ listing_id: listingId, reason, details: details.trim().slice(0, 500) || null });
+      if (error) throw error;
+      setStatus("sent");
+      await Promise.all([client.invalidateQueries({ queryKey: ["listings"] }), client.invalidateQueries({ queryKey: ["area-alerts"] }), client.invalidateQueries({ queryKey: ["management"] })]);
+    } catch { setStatus("error"); }
   };
   return (
     <div className="mt-2 space-y-2 rounded-md border p-3">
@@ -79,7 +62,7 @@ function ReportForm({ listingId }: { listingId: string }) {
         </label>
       ))}
       <textarea className="field" rows={2} maxLength={500} placeholder="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value)} />
-      {status === "error" && <p className="text-destructive" role="alert">Report could not be sent. Check your connection and try again.</p>}
+      {status === "error" && <p className="text-destructive" role="alert">Report could not be sent. Please try again.</p>}
       <div className="flex gap-2">
         <Button type="button" disabled={status === "sending"} onClick={send}>{status === "sending" ? "Sending…" : "Send report"}</Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
@@ -105,27 +88,29 @@ export const Route = createFileRoute("/listings")({
 
 function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
-  const [selected, setSelected] = useState<Tables<"listings"> | null>(null);
-  const displayed = selected && !data.some((listing) => listing.id === selected.id) ? [{ ...selected, url: null }, ...data] : data;
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
         <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Listings</h1></div>
         <Link to="/" className="btn-primary text-sm">+ Add</Link>
       </header>
-      <ListingAlerts onView={(listing) => {
-        setSelected(listing);
+      <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
+      <ListingAlerts onView={async (listing) => {
+        await Route.router.options.context?.queryClient?.invalidateQueries({ queryKey: ["listings"] });
         requestAnimationFrame(() => document.getElementById(`listing-${listing.id}`)?.scrollIntoView({ block: "start" }));
       }} />
-      {displayed.length === 0 && <p className="text-muted-foreground">No listings yet.</p>}
+      {data.length === 0 && <p className="text-muted-foreground">No available listings yet.</p>}
       <ul className="space-y-4">
-        {displayed.map((l) => (
+        {data.map((l) => (
           <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
-            <ProofVideo url={l.url} path={l.video_path} title={l.title} />
+            <ProofVideo id={l.id} path={l.video_path} title={l.title} />
             <div className="space-y-1 p-3 text-sm">
               <p className="text-base font-semibold">{l.title}</p>
               {l.area && <p className="capitalize text-muted-foreground">{l.area}</p>}
               <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
+              <p>{l.available_units} units available</p>
+              <p className="text-xs text-muted-foreground">Availability updated: {l.availability_updated_at ? new Date(l.availability_updated_at).toLocaleString("en-KE") : "Not confirmed"}</p>
+              <p className="break-all text-xs text-muted-foreground">Listing reference: {l.id}</p>
               <p><a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
               <p className="font-mono text-xs text-muted-foreground">
                 {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}

@@ -26,7 +26,7 @@ export const updateUnits = createServerFn({ method: "POST" }).middleware([requir
   });
 
 export const reviewListing = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), reportId: z.string().uuid().optional(), decision: z.enum(["restore", "hide", "fake"]), units: unitsSchema }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), reportId: z.string().uuid().optional(), decision: z.enum(["restore", "hide", "fake", "dismiss"]), units: unitsSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("review_listing", { _listing_id: data.id, _report_id: data.reportId ?? "00000000-0000-0000-0000-000000000000", _decision: data.decision, _units: data.units });
     if (error) throw new Error(error.message);
