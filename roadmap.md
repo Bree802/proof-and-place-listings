@@ -1,9 +1,9 @@
 # Roadmap
 
-- [ ] Add opt-in, device-local in-site alerts for new house listings in chosen areas; add area entry and verify matching, read state, and persistence.
-- [ ] Check refund completion, finish request verification, and explain any remaining review/payment work to Brenda.
+- [x] Add opt-in, device-local in-site alerts for new house listings in chosen areas; add area entry and verify matching, read state, and persistence.
+- [x] Check refund completion and verify request privacy and pending-only intake.
 
-- [ ] Add private renter refund requests for listing-access payments, pending Brenda's review, and verify submission and eligibility rules.
+- [x] Add private renter refund requests for listing-access payments, pending Brenda's review, and verify eligibility rules.
 
 - [x] Replace generic save connection warnings with actual error details, failed step, and video file size.
 
@@ -14,9 +14,11 @@
 - [x] Fix camera lifecycle, recording errors, and playback issues found
 - [x] Report actual-phone camera/GPS testing as requiring the user's device
 
-- [ ] Store available-unit counts and server-timed updates; hide zero-unit listings.
-- [ ] Immediately hide outdated-availability reports pending Brenda's review, including video access.
-- [ ] Add secure caretaker updates and administrator review, with sign-in.
-- [ ] Verify availability/report rules and signed-in flows; identify any account setup blocker.
+- [x] Store available-unit counts and server-timed updates; hide zero-unit listings.
+- [x] Immediately hide outdated-availability reports pending Brenda's review, including video access.
+- [x] Add secure caretaker updates and administrator review, with sign-in.
+- [x] Verify availability/refund rule tests, public pages, and database privilege restrictions.
+- [ ] Verify signed-in listing updates, report review, and refund approval/payment readback; blocked by no registered auth users.
 
-- [ ] Finish protected refund/report review and manual payment tracking; require Brenda's signed-in account before granting administrator access.
+- [x] Finish protected refund/report review and manual payment tracking.
+- [ ] Grant Brenda review access after she signs in and her account is confirmed; no auth users exist yet.
