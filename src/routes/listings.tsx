@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
-import type { Tables } from "@/integrations/supabase/types";
 import { getPublicListings } from "@/lib/listings.functions";
 
 const listingsQuery = queryOptions({
@@ -88,6 +87,7 @@ export const Route = createFileRoute("/listings")({
 
 function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
+  const client = useQueryClient();
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
@@ -96,7 +96,7 @@ function Listings() {
       </header>
       <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
       <ListingAlerts onView={async (listing) => {
-        await Route.router.options.context?.queryClient?.invalidateQueries({ queryKey: ["listings"] });
+        await client.invalidateQueries({ queryKey: ["listings"] });
         requestAnimationFrame(() => document.getElementById(`listing-${listing.id}`)?.scrollIntoView({ block: "start" }));
       }} />
       {data.length === 0 && <p className="text-muted-foreground">No available listings yet.</p>}
