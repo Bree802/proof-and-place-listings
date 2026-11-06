@@ -302,11 +302,14 @@ function AddListing() {
     startCamera();
   };
 
+  const [agreed, setAgreed] = useState(false);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
     if (!capture) return setMsg("Record a proof video with GPS before saving.");
     if (!user) return setMsg("Sign in before saving so only you can update your listing.");
+    if (!agreed) return setMsg("Tick the box agreeing to have your contacts hidden behind a paywall before saving.");
     const units = unitsSchema.safeParse(Number(form.units));
     if (!form.units.trim() || !units.success) return setMsg("Enter a whole number of available units, 0 or more.");
     if (!validGPS(capture.lat, capture.lng, capture.acc)) return setMsg("GPS accuracy is not good enough. Record again.");
@@ -431,9 +434,14 @@ function AddListing() {
           )}
         </section>
 
+        <label className="flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
+          <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
+          <span>I agree to having my contacts hidden behind a paywall to be revealed to paying renters on the platform</span>
+        </label>
+
         {msg && <p role="alert" className="whitespace-pre-wrap break-words rounded-md bg-destructive/10 p-3 text-sm text-destructive">{msg}</p>}
 
-        <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture}>
+        <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture || !agreed}>
           {busy === "save" ? "Saving…" : "Save listing"}
         </Button>
       </form>

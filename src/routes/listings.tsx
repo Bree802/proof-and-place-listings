@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
@@ -88,12 +88,20 @@ export const Route = createFileRoute("/listings")({
 function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
   const client = useQueryClient();
+  const [agreed, setAgreed] = useState(false);
+  useEffect(() => { setAgreed(localStorage.getItem("keja-direct:terms-agreed:v1") === "yes"); }, []);
+  const toggleAgreed = (value: boolean) => { setAgreed(value); localStorage.setItem("keja-direct:terms-agreed:v1", value ? "yes" : "no"); };
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
         <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Listings</h1></div>
         <Link to="/" className="btn-primary text-sm">+ Add</Link>
       </header>
+      <label className="mb-4 flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
+        <input type="checkbox" checked={agreed} onChange={(e) => toggleAgreed(e.target.checked)} className="mt-1" />
+        <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link></span>
+      </label>
+      {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings.</p> : <>
       <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
       <ListingAlerts onView={async (listing) => {
         await client.invalidateQueries({ queryKey: ["listings"] });
@@ -122,6 +130,7 @@ function Listings() {
           </li>
         ))}
       </ul>
+      </>}
     </main>
   );
 }
