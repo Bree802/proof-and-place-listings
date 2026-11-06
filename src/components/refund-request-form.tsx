@@ -7,7 +7,7 @@ import { refundRequestSchema } from "@/lib/refund-request";
 export function RefundRequestForm({ listingId }: { listingId: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("suspected_fake");
+  const [reason, setReason] = useState("contact_unlock_not_received");
   const [phone, setPhone] = useState("");
   const [reference, setReference] = useState("");
   const [details, setDetails] = useState("");
@@ -41,14 +41,14 @@ export function RefundRequestForm({ listingId }: { listingId: string }) {
       <Undo2 aria-hidden="true" /> Request refund
     </Button>
     {open && <form id={`${id}-form`} onSubmit={send} className="mt-3 space-y-3 border-t pt-3">
-      <h2 className="font-semibold">Listing-access refund</h2>
-      <p className="text-sm text-muted-foreground">Refunds cover listings Brenda personally verifies as fake, or listings with no available units. All requests require review.</p>
+      <h2 className="font-semibold">Payment refund</h2>
+      <p className="text-sm text-muted-foreground">Refunds apply only when you paid but the service was not unlocked. All requests are reviewed by Brenda.</p>
       <fieldset disabled={sending} className="space-y-3">
         <legend className="mb-2 font-medium">Reason</legend>
-        <label className="flex items-start gap-2"><input type="radio" name={`${id}-reason`} value="suspected_fake" checked={reason === "suspected_fake"} onChange={(e) => setReason(e.target.value)} className="mt-1" /><span>I believe this listing is fake — request verification</span></label>
-        <label className="flex items-start gap-2"><input type="radio" name={`${id}-reason`} value="no_available_units" checked={reason === "no_available_units"} onChange={(e) => setReason(e.target.value)} className="mt-1" /><span>No remaining available units</span></label>
+        <label className="flex items-start gap-2"><input type="radio" name={`${id}-reason`} value="contact_unlock_not_received" checked={reason === "contact_unlock_not_received"} onChange={(e) => setReason(e.target.value)} className="mt-1" /><span>I paid KSh 50 but host contacts were not unlocked</span></label>
+        <label className="flex items-start gap-2"><input type="radio" name={`${id}-reason`} value="featured_listing_not_received" checked={reason === "featured_listing_not_received"} onChange={(e) => setReason(e.target.value)} className="mt-1" /><span>I paid KSh 1000 but my listing was not featured on reels (hosts)</span></label>
         <label className="block"><span>Contact phone number</span><input className="field" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" /></label>
-        <label className="block"><span>Listing-access payment reference</span><input className="field" required maxLength={120} value={reference} onChange={(e) => setReference(e.target.value)} /></label>
+        <label className="block"><span>Payment reference (e.g. M-Pesa code)</span><input className="field" required maxLength={120} value={reference} onChange={(e) => setReference(e.target.value)} /></label>
         <label className="block"><span>Details (optional)</span><textarea className="field" rows={2} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
       </fieldset>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

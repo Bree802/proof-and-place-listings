@@ -19,4 +19,4 @@
 - Enforce public listing visibility in RLS and serve proof through a no-store, range-capable visibility-checked endpoint so hidden listings cannot issue reusable public video links.
 - Keep administrator privileges in protected user_roles rows; protected management server functions use bearer authentication and database-checked review RPCs, with no first-user automatic administrator assignment.
 - Track refund approval and externally completed payment separately; require confirmed eligibility and a real payment reference before recording a refund as paid.
-- Keep whole-unit validation and visibility/refund predicates in the browser-safe availability module with rule tests.
+- Keep whole-unit validation and visibility predicates in the browser-safe availability module with rule tests.
