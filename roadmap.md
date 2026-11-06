@@ -22,3 +22,6 @@
 
 - [x] Finish protected refund/report review and manual payment tracking.
 - [ ] Grant Brenda review access after she signs in and her account is confirmed; no auth users exist yet.
+
+- [ ] Payments pinned: no payment collection until Brenda confirms Intasend approval (Intasend is the intended provider).
+- [ ] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
