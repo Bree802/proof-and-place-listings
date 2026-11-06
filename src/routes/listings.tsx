@@ -99,7 +99,7 @@ function Listings() {
       </header>
       <label className="mb-4 flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
         <input type="checkbox" checked={agreed} onChange={(e) => toggleAgreed(e.target.checked)} className="mt-1" />
-        <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link></span>
+        <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link></span>
       </label>
       {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings.</p> : <>
       <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
