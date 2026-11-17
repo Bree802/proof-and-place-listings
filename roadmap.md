@@ -26,4 +26,4 @@
 - [ ] Payments pinned: no payment collection until Brenda confirms Intasend approval (Intasend is the intended provider).
 - [x] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
 - [x] Describe the planned Frankfurt, Germany data location and Appwrite migration without claiming data has already moved.
-- [ ] Migrate application database and video storage to Appwrite in Frankfurt; awaiting the destination Appwrite project details and secure access setup.
+- [ ] Migrate application database and video storage to Appwrite in Frankfurt; Brenda confirmed the destination project has not been created yet, so project creation and secure access setup are required first.
