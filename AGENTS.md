@@ -20,3 +20,4 @@
 - Keep administrator privileges in protected user_roles rows; protected management server functions use bearer authentication and database-checked review RPCs, with no first-user automatic administrator assignment.
 - Track refund approval and externally completed payment separately; require confirmed eligibility and a real payment reference before recording a refund as paid.
 - Keep whole-unit validation and visibility predicates in the browser-safe availability module with rule tests.
+- Appwrite is the planned replacement for application database and storage; preserve the working Lovable Cloud integration until the destination project and migration are verified to avoid losing records, video access, or permission controls.

@@ -43,7 +43,7 @@ export const PRIVACY: LegalSection[] = [
   ] },
   { heading: "4. Third-party data sharing", paragraphs: ["We do not sell your personal data. We share host contacts only with renters on the platform."], items: [
     "Payment Processors: Intasend securely processes platform fees.",
-    "Cloud Infrastructure: We use a secure cloud hosting provider with row level security for storing our application databases.",
+    "Cloud Infrastructure: Our application database and uploaded videos currently use Lovable Cloud. We plan to migrate the database and video storage to Appwrite in Frankfurt, Germany. This migration has not yet been completed; Frankfurt is the intended data location, not a confirmed location for data currently stored on the platform.",
   ] },
   { heading: "5. Data retention", paragraphs: ["We retain your personal data only for as long as your marketplace account remains active, or as long as necessary to fulfill the purposes outlined in this policy. Transaction records are held for a minimum of seven (7) years to comply with Kenyan financial and tax regulations."] },
   { heading: "6. Your data protection rights", paragraphs: ["Under the Kenya Data Protection Act, you have the right to:"], items: [

@@ -3,7 +3,7 @@ import type { LegalSection } from "@/content/legal";
 
 export function LegalPage({ title, sections, other }: { title: string; sections: LegalSection[]; other: { to: "/terms" | "/privacy"; label: string } }) {
   return (
-    <main className="mx-auto max-w-md space-y-4 p-4 pb-12 text-sm leading-relaxed">
+    <main className="mx-auto max-w-md space-y-4 bg-background p-4 pb-12 text-sm leading-relaxed text-foreground">
       <div><p className="font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">{title}</h1><p className="text-muted-foreground">Last updated: November 2026</p></div>
       {sections.map((s, i) => {
         const List = s.numbered ? "ol" : "ul";
