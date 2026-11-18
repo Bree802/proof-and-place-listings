@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add the public breach-response protocol, clarify authorized agent assistance, and verify the privacy page on phone and desktop.
+
 - [x] Add opt-in, device-local in-site alerts for new house listings in chosen areas; add area entry and verify matching, read state, and persistence.
 - [x] Check refund completion and verify request privacy and pending-only intake.
 

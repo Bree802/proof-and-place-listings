@@ -21,3 +21,4 @@
 - Track refund approval and externally completed payment separately; require confirmed eligibility and a real payment reference before recording a refund as paid.
 - Keep whole-unit validation and visibility predicates in the browser-safe availability module with rule tests.
 - Appwrite is the planned replacement for application database and storage; preserve the working Lovable Cloud integration until the destination project and migration are verified to avoid losing records, video access, or permission controls.
+- Keep external legal references in the shared legal-section link field so policy citations render as accessible links without parsing arbitrary HTML.

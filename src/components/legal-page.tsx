@@ -12,6 +12,7 @@ export function LegalPage({ title, sections, other }: { title: string; sections:
           {s.paragraphs?.map((p) => <p key={p}>{p}</p>)}
           {s.items && <List className={`space-y-1 pl-5 ${s.numbered ? "list-decimal" : "list-disc"}`}>{s.items.map((it) => <li key={it}>{it}</li>)}</List>}
           {s.after?.map((p) => <p key={p}>{p}</p>)}
+          {s.links?.map((link) => <p key={link.href}><a href={link.href} className="text-primary underline">{link.label}</a></p>)}
         </section>;
       })}
       <div className="flex gap-4 pt-4"><Link to="/listings" className="text-primary underline">Back to listings</Link><Link to={other.to} className="text-primary underline">{other.label}</Link></div>
