@@ -7,7 +7,7 @@ import fixWebmDuration from "fix-webm-duration";
 import { describeSaveError, type SaveStep } from "@/lib/save-error";
 import { useAccount } from "@/components/account-nav";
 import { unitsSchema } from "@/lib/availability";
-import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, mockLocationReason, type GpsSample } from "@/lib/proof-recording";
+import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, assessGps, addGpsSample, GPS_WARMUP_MS, type GpsAssessment, type GpsSample } from "@/lib/proof-recording";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,10 +41,29 @@ function geoError(e: GeolocationPositionError): string {
   return "Your location could not be found. Turn on GPS and try again.";
 }
 
-function getPosition(): Promise<GeolocationPosition> {
-  return new Promise((res, rej) =>
-    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }),
-  );
+/** Watches GPS for up to the warm-up window, letting accuracy improve; stops listening in every case. */
+function collectGps(alive: () => boolean, progress: (m: string) => void): Promise<GpsAssessment> {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    let samples: GpsSample[] = [];
+    let done = false;
+    const finish = (fn: () => void) => { if (done) return; done = true; navigator.geolocation.clearWatch(id); clearInterval(tick); fn(); };
+    const check = () => {
+      if (!alive()) return finish(() => resolve({ status: "waiting" }));
+      const r = assessGps(samples, Date.now() - start);
+      if (r.status !== "waiting") finish(() => resolve(r));
+      else {
+        const last = samples[samples.length - 1];
+        progress(last ? `Improving GPS accuracy… currently ${Math.round(last.acc)} m (need ${MAX_ACCURACY} m).` : "Finding your location…");
+      }
+    };
+    const id = navigator.geolocation.watchPosition(
+      (p) => { samples = addGpsSample(samples, { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, timestamp: p.timestamp, receivedAt: Date.now() }); check(); },
+      (e) => { if (e.code === e.PERMISSION_DENIED || Date.now() - start > GPS_WARMUP_MS) finish(() => reject(e)); },
+      { enableHighAccuracy: true, timeout: GPS_WARMUP_MS + 5000, maximumAge: 0 },
+    );
+    const tick = setInterval(check, 1000);
+  });
 }
 
 function AddListing() {
@@ -197,29 +216,25 @@ function AddListing() {
     setMsg(null);
     if (!navigator.geolocation) return setMsg("This browser cannot share your location.");
     setBusy("gps");
-    let pos!: GeolocationPosition;
+    let result: GpsAssessment;
     try {
-      const samples: GpsSample[] = [];
-      for (let i = 0; i < 3; i++) {
-        if (i) await new Promise((r) => setTimeout(r, 1000));
-        pos = await getPosition();
-        samples.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, timestamp: pos.timestamp, receivedAt: Date.now() });
-      }
-      const fake = mockLocationReason(samples);
-      if (fake) {
-        setBusy(null);
-        return setMsg(`Recording blocked: possible fake GPS app. ${fake} Turn off any mock location app and try again.`);
-      }
+      result = await collectGps(() => mountedRef.current, (n) => setMsg(n));
     } catch (e) {
       setBusy(null);
       return setMsg(geoError(e as GeolocationPositionError));
     }
-    const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
     if (!mountedRef.current) return;
-    if (!validGPS(lat, lng, acc)) {
+    if (result.status === "fake") {
       setBusy(null);
-      return setMsg(`GPS accuracy is ${Math.round(acc)} m. It must be ${MAX_ACCURACY} m or better — move outside and try again.`);
+      return setMsg(`Recording blocked: possible fake GPS app. ${result.reason} Turn off any mock location app, then tap Record again. Your listing details are kept.`);
     }
+    if (result.status !== "ok") {
+      setBusy(null);
+      const best = "bestAccuracy" in result && result.bestAccuracy != null ? `Best GPS accuracy was ${Math.round(result.bestAccuracy)} m; ` : "";
+      return setMsg(`${best}it must be ${MAX_ACCURACY} m or better. Step near a window or outside, then tap Record again. Your listing details are kept.`);
+    }
+    setMsg(null);
+    const { lat, lng, acc } = result.best;
     gpsRef.current = { lat, lng, acc };
     const cameraTrack = streamRef.current?.getVideoTracks()[0];
     if (!cameraTrack || cameraTrack.readyState !== "live") {

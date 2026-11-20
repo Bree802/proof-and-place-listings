@@ -27,26 +27,55 @@ export function createRecorder(stream: MediaStream) {
 }
 export type GpsSample = { lat: number; lng: number; acc: number; timestamp: number; receivedAt: number };
 
-/** Heuristics for spoofed (mock-location) GPS. Returns a reason when suspicious, else null. */
+export const GPS_WARMUP_MS = 15_000;
+export const GPS_GOOD_SAMPLES = 3;
+
+/** Keeps fresh readings only: drops repeated cached fixes (same GPS timestamp) and invalid values. */
+export function addGpsSample(samples: GpsSample[], s: GpsSample): GpsSample[] {
+  if (!validGPS(s.lat, s.lng, s.acc) && !(Number.isFinite(s.acc) && s.acc > MAX_ACCURACY)) return samples;
+  if (samples.some((o) => o.timestamp === s.timestamp)) return samples;
+  return [...samples, s];
+}
+
+const metres = (a: GpsSample, b: GpsSample) => {
+  const r = 6371000, toRad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * toRad, dLng = (b.lng - a.lng) * toRad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.sin(dLng / 2) ** 2;
+  return 2 * r * Math.asin(Math.sqrt(h));
+};
+
+/** Heuristics for spoofed GPS, tuned so a phone standing still indoors passes. Returns a reason or null. */
 export function mockLocationReason(samples: GpsSample[]): string | null {
-  if (samples.length < 3) return "Not enough GPS readings to confirm your location.";
-  for (const s of samples) {
-    if (Math.abs(s.receivedAt - s.timestamp) > 60_000) return "The GPS time does not match your phone's clock.";
-    if (s.acc > 0 && Number.isInteger(s.acc) && s.acc <= 5 && samples.every((o) => o.acc === s.acc)) return "GPS accuracy stayed artificially perfect.";
+  if (samples.length < GPS_GOOD_SAMPLES) return null;
+  if (samples.every((s) => Math.abs(s.receivedAt - s.timestamp) > 5 * 60_000)) return "The GPS time does not match your phone's clock.";
+  if (samples.length >= 5) {
+    const f = samples[0]!;
+    const frozen = samples.every((s) => s.lat === f.lat && s.lng === f.lng && s.acc === f.acc);
+    if (frozen && Number.isInteger(f.acc) && f.acc <= 5) return "GPS position and accuracy stayed artificially fixed.";
   }
-  const first = samples[0]!;
-  const identical = samples.every((s) => s.lat === first.lat && s.lng === first.lng && s.acc === first.acc);
-  if (identical) return "Your GPS position did not change at all between readings, which real GPS always does slightly.";
-  const metres = (a: GpsSample, b: GpsSample) => {
-    const r = 6371000, toRad = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * toRad, dLng = (b.lng - a.lng) * toRad;
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.sin(dLng / 2) ** 2;
-    return 2 * r * Math.asin(Math.sqrt(h));
-  };
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i - 1]!, b = samples[i]!;
-    const secs = Math.max(0.5, (b.receivedAt - a.receivedAt) / 1000);
-    if (metres(a, b) / secs > 50) return "Your GPS position jumped impossibly fast between readings.";
+    const secs = Math.max(1, Math.abs(b.timestamp - a.timestamp) / 1000);
+    const moved = Math.max(0, metres(a, b) - a.acc - b.acc);
+    if (moved > 500 && moved / secs > 70) return "Your GPS position jumped impossibly fast between readings.";
   }
   return null;
+}
+
+export type GpsAssessment =
+  | { status: "ok"; best: GpsSample }
+  | { status: "waiting" }
+  | { status: "fake"; reason: string }
+  | { status: "low-accuracy"; bestAccuracy: number | null };
+
+/** Decide after each reading: keep waiting, accept, or give a clear reason. */
+export function assessGps(samples: GpsSample[], elapsedMs: number): GpsAssessment {
+  const good = samples.filter((s) => validGPS(s.lat, s.lng, s.acc));
+  const fake = mockLocationReason(good);
+  if (fake) return { status: "fake", reason: fake };
+  if (good.length >= GPS_GOOD_SAMPLES) return { status: "ok", best: good.reduce((x, y) => (y.acc < x.acc ? y : x)) };
+  if (elapsedMs < GPS_WARMUP_MS) return { status: "waiting" };
+  if (good.length >= 1) return { status: "ok", best: good.reduce((x, y) => (y.acc < x.acc ? y : x)) };
+  const accs = samples.map((s) => s.acc).filter(Number.isFinite);
+  return { status: "low-accuracy", bestAccuracy: accs.length ? Math.min(...accs) : null };
 }
