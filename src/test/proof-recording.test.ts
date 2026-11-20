@@ -23,3 +23,20 @@ describe("Proof recording requirements", () => {
     expect(validGPS(NaN, 36.8219, 10)).toBe(false);
   });
 });
+import { mockLocationReason } from "@/lib/proof-recording";
+const s = (lat: number, lng: number, acc: number, t: number) => ({ lat, lng, acc, timestamp: t, receivedAt: t });
+describe("Mock location blocking", () => {
+  it("accepts natural GPS jitter", () => {
+    expect(mockLocationReason([s(-1.29210, 36.82190, 12.4, 0), s(-1.29211, 36.82192, 11.8, 1000), s(-1.29209, 36.82191, 13.1, 2000)])).toBeNull();
+  });
+  it("blocks frozen identical readings", () => {
+    expect(mockLocationReason([s(-1.2921, 36.8219, 10, 0), s(-1.2921, 36.8219, 10, 1000), s(-1.2921, 36.8219, 10, 2000)])).not.toBeNull();
+  });
+  it("blocks impossible jumps", () => {
+    expect(mockLocationReason([s(-1.2921, 36.8219, 10.2, 0), s(-1.2921, 36.8219, 11.3, 1000), s(-1.3, 36.9, 9.7, 2000)])).not.toBeNull();
+  });
+  it("blocks stale GPS timestamps", () => {
+    const x = (lat: number, t: number) => ({ lat, lng: 36.82, acc: 12.3 + lat, timestamp: t - 120000, receivedAt: t });
+    expect(mockLocationReason([x(-1.29210, 0), x(-1.29211, 1000), x(-1.29212, 2000)])).not.toBeNull();
+  });
+});

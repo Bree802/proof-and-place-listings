@@ -7,7 +7,7 @@ import fixWebmDuration from "fix-webm-duration";
 import { describeSaveError, type SaveStep } from "@/lib/save-error";
 import { useAccount } from "@/components/account-nav";
 import { unitsSchema } from "@/lib/availability";
-import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder } from "@/lib/proof-recording";
+import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, mockLocationReason, type GpsSample } from "@/lib/proof-recording";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -197,9 +197,19 @@ function AddListing() {
     setMsg(null);
     if (!navigator.geolocation) return setMsg("This browser cannot share your location.");
     setBusy("gps");
-    let pos: GeolocationPosition;
+    let pos!: GeolocationPosition;
     try {
-      pos = await getPosition();
+      const samples: GpsSample[] = [];
+      for (let i = 0; i < 3; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 1000));
+        pos = await getPosition();
+        samples.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, timestamp: pos.timestamp, receivedAt: Date.now() });
+      }
+      const fake = mockLocationReason(samples);
+      if (fake) {
+        setBusy(null);
+        return setMsg(`Recording blocked: possible fake GPS app. ${fake} Turn off any mock location app and try again.`);
+      }
     } catch (e) {
       setBusy(null);
       return setMsg(geoError(e as GeolocationPositionError));
