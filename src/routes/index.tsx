@@ -459,6 +459,8 @@ function AddListing() {
           )}
         </section>
 
+        <p role="note" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive">No booking or viewing fees are allowed on Keja Direct. Agents or hosts who charge them will have their listings taken down immediately. Asking for deposit or rent before a viewing also hides your listing pending review.</p>
+
         <label className="flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
           <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
           <span>I agree to having my contacts hidden behind a paywall to be revealed to paying renters on the platform</span>

@@ -64,6 +64,13 @@
       "when": 1793972710670,
       "tag": "0008_refunds_for_unlocked_services",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795432690009,
+      "tag": "0009_hide_on_fee_reports",
+      "breakpoints": true
     }
   ]
 }

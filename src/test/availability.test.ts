@@ -7,5 +7,8 @@ describe("Availability and refund rules", () => {
   it("requires confirmation of legacy availability", () => expect(isPublicListing({ ...listing, available_units: null })).toBe(false));
   it("hides personally verified fake listings", () => expect(isPublicListing({ ...listing, verified_fake: true })).toBe(false));
   it("accepts only whole nonnegative unit counts", () => { expect(unitsSchema.safeParse(-1).success).toBe(false); expect(unitsSchema.safeParse(1.5).success).toBe(false); expect(unitsSchema.parse(0)).toBe(0); });
-  it("requires review immediately for outdated-availability reports", () => { expect(needsAvailabilityReview("units_not_updated")).toBe(true); expect(needsAvailabilityReview("viewing_fee")).toBe(false); });
+  it("hides immediately for outdated-availability reports", () => expect(needsAvailabilityReview("units_not_updated")).toBe(true));
+  it("hides immediately for viewing/booking fee reports", () => expect(needsAvailabilityReview("viewing_fee")).toBe(true));
+  it("hides immediately for deposit/rent before viewing reports", () => expect(needsAvailabilityReview("payment_before_viewing")).toBe(true));
+  it("does not hide for unknown reasons", () => expect(needsAvailabilityReview("other")).toBe(false));
 });
