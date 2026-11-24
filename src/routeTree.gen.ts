@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ListingsRouteImport } from './routes/listings'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReelsRouteImport } from './routes/reels'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
@@ -43,6 +44,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReelsRoute = ReelsRouteImport.update({
+  id: '/reels',
+  path: '/reels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RefundsRoute = RefundsRouteImport.update({
   id: '/refunds',
   path: '/refunds',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
+  '/reels': typeof ReelsRoute
   '/refunds': typeof RefundsRoute
   '/terms': typeof TermsRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
+  '/reels': typeof ReelsRoute
   '/refunds': typeof RefundsRoute
   '/terms': typeof TermsRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
+  '/reels': typeof ReelsRoute
   '/refunds': typeof RefundsRoute
   '/terms': typeof TermsRoute
   '/_authenticated/manage': typeof AuthenticatedManageRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/listings'
     | '/privacy'
+    | '/reels'
     | '/refunds'
     | '/terms'
     | '/manage'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/listings'
     | '/privacy'
+    | '/reels'
     | '/refunds'
     | '/terms'
     | '/manage'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/listings'
     | '/privacy'
+    | '/reels'
     | '/refunds'
     | '/terms'
     | '/_authenticated/manage'
@@ -136,6 +148,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ListingsRoute: typeof ListingsRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReelsRoute: typeof ReelsRoute
   RefundsRoute: typeof RefundsRoute
   TermsRoute: typeof TermsRoute
   ApiPublicProofIdRoute: typeof ApiPublicProofIdRoute
@@ -176,6 +189,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reels': {
+      id: '/reels'
+      path: '/reels'
+      fullPath: '/reels'
+      preLoaderRoute: typeof ReelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/refunds': {
@@ -226,6 +246,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ListingsRoute: ListingsRoute,
   PrivacyRoute: PrivacyRoute,
+  ReelsRoute: ReelsRoute,
   RefundsRoute: RefundsRoute,
   TermsRoute: TermsRoute,
   ApiPublicProofIdRoute: ApiPublicProofIdRoute,

@@ -22,6 +22,7 @@ export type Database = {
           available_units: number | null
           capture_code: string
           created_at: string
+          featured_until: string | null
           id: string
           latitude: number
           longitude: number
@@ -42,6 +43,7 @@ export type Database = {
           available_units?: number | null
           capture_code: string
           created_at?: string
+          featured_until?: string | null
           id?: string
           latitude: number
           longitude: number
@@ -62,6 +64,7 @@ export type Database = {
           available_units?: number | null
           capture_code?: string
           created_at?: string
+          featured_until?: string | null
           id?: string
           latitude?: number
           longitude?: number
