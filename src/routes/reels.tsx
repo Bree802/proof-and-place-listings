@@ -28,7 +28,7 @@ function Reels() {
       <header className="mb-3">
         <p className="text-sm font-bold text-primary">Keja Direct</p>
         <h1 className="text-2xl font-bold">Reels</h1>
-        <p className="text-sm text-muted-foreground">Featured houses and shops. Listings added before {FREE_FEATURE_ENDS_AT.toLocaleDateString("en-KE", { dateStyle: "long" })} are featured free.</p>
+        <p className="text-sm text-muted-foreground">Featured houses and shops. Listings added up to 31 December 2026 are featured free.</p>
       </header>
       {reels.length === 0 ? <p className="text-muted-foreground">No featured listings yet.</p> : (
         <ul className="h-[75vh] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-lg">
