@@ -20,4 +20,7 @@ describe("reels featuring", () => {
   it("never features hidden listings", () => {
     expect(isFeaturedInReels({ ...base, available_units: 0, created_at: "2026-12-15T00:00:00Z" }, now)).toBe(false);
   });
+  it("leaves out listings uploaded before launch", () => {
+    expect(isFeaturedInReels({ ...base, created_at: "2026-11-24T10:00:00Z" }, now)).toBe(false);
+  });
 });

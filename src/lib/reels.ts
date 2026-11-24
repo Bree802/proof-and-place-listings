@@ -9,6 +9,7 @@ export type ReelCandidate = Availability & { created_at: string; featured_until:
 
 export function isFeaturedInReels(listing: ReelCandidate, now: Date = new Date()): boolean {
   if (!isPublicListing(listing)) return false;
-  if (new Date(listing.created_at) < FREE_FEATURE_ENDS_AT) return true;
+  const created = new Date(listing.created_at);
+  if (created >= LAUNCH_AT && created < FREE_FEATURE_ENDS_AT) return true;
   return listing.featured_until !== null && new Date(listing.featured_until) > now;
 }

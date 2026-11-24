@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getPublicListings } from "@/lib/listings.functions";
-import { isFeaturedInReels, FREE_FEATURE_ENDS_AT } from "@/lib/reels";
+import { isFeaturedInReels } from "@/lib/reels";
 
 const reelsQuery = queryOptions({ queryKey: ["listings"], staleTime: 0, queryFn: () => getPublicListings() });
 
@@ -28,7 +28,7 @@ function Reels() {
       <header className="mb-3">
         <p className="text-sm font-bold text-primary">Keja Direct</p>
         <h1 className="text-2xl font-bold">Reels</h1>
-        <p className="text-sm text-muted-foreground">Featured houses and shops. Listings added up to 31 December 2026 are featured free.</p>
+        <p className="text-sm text-muted-foreground">Featured houses and shops.</p>
       </header>
       {reels.length === 0 ? <p className="text-muted-foreground">No featured listings yet.</p> : (
         <ul className="h-[75vh] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-lg">
