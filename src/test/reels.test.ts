@@ -15,7 +15,7 @@ describe("reels featuring", () => {
     expect(isFeaturedInReels({ ...base, created_at: "2027-02-05T00:00:00Z", featured_until: "2027-02-20T00:00:00Z" }, now)).toBe(true);
   });
   it("stops featuring when the paid month expires", () => {
-    expect(isFeaturedInReels({ ...base, created_at: "2027-02-05T00:00:00Z", featured_until: "2027-01-05T00:00:00Z", featured_until: "2027-02-05T00:00:00Z" }, now)).toBe(false);
+    expect(isFeaturedInReels({ ...base, created_at: "2027-01-05T00:00:00Z", featured_until: "2027-02-05T00:00:00Z" }, now)).toBe(false);
   });
   it("never features hidden listings", () => {
     expect(isFeaturedInReels({ ...base, available_units: 0, created_at: "2026-12-15T00:00:00Z" }, now)).toBe(false);
