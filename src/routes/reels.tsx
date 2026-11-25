@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getPublicListings } from "@/lib/listings.functions";
 import { isFeaturedInReels } from "@/lib/reels";
+import { RenterSafetyNote } from "@/components/renter-safety-note";
 
 const reelsQuery = queryOptions({ queryKey: ["listings"], staleTime: 0, queryFn: () => getPublicListings() });
 
@@ -30,6 +31,7 @@ function Reels() {
         <h1 className="text-2xl font-bold">Reels</h1>
         <p className="text-sm text-muted-foreground">Featured houses and shops.</p>
       </header>
+      <RenterSafetyNote className="mb-3" />
       {reels.length === 0 ? <p className="text-muted-foreground">No featured listings yet.</p> : (
         <ul className="h-[75vh] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-lg">
           {reels.map((l) => (

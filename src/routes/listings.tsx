@@ -7,6 +7,7 @@ import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
 import { ListingSearch } from "@/components/listing-search";
 import { ProofVideo } from "@/components/proof-video";
+import { RenterSafetyNote } from "@/components/renter-safety-note";
 import { getPublicListings } from "@/lib/listings.functions";
 import { formatDistance, nearbyListings, type ActiveLocationSearch } from "@/lib/location-search";
 import type { Tables } from "@/integrations/supabase/types";
@@ -95,6 +96,7 @@ function Listings() {
         <div><p className="text-sm font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">Listings</h1></div>
         <Link to="/" className="btn-primary text-sm">+ Add</Link>
       </header>
+      <RenterSafetyNote className="mb-4" />
       <label className="mb-4 flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
         <input type="checkbox" checked={agreed} onChange={(e) => toggleAgreed(e.target.checked)} className="mt-1" />
         <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link></span>
