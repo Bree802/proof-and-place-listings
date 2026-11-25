@@ -92,7 +92,7 @@ function AddListing() {
   const stopRef = useRef<(() => void) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
-  const [form, setForm] = useState({ title: "", area: "", type: "house", rent: "", phone: "", units: "" });
+  const [form, setForm] = useState({ title: "", area: "", type: "house", rent: "", deposit: "", amenities: "", phone: "", phone2: "", units: "" });
 
   // Draw the live camera + stamp onto the canvas every frame; the canvas is what gets recorded.
   const drawLoop = () => {
@@ -339,8 +339,13 @@ function AddListing() {
     if (!form.units.trim() || !units.success) return setMsg("Enter a whole number of available units, 0 or more.");
     if (!validGPS(capture.lat, capture.lng, capture.acc)) return setMsg("GPS accuracy is not good enough. Record again.");
     const rent = Number(form.rent);
+    const deposit = Number(form.deposit);
     if (!form.title.trim() || !Number.isFinite(rent) || rent < 0) return setMsg("Fill in a title and a valid rent.");
-    if (!/^\+?[0-9]{9,14}$/.test(form.phone.replace(/\s/g, ""))) return setMsg("Enter a valid phone number, e.g. 0712345678.");
+    if (!form.deposit.trim() || !Number.isFinite(deposit) || deposit < 0) return setMsg("Enter a valid deposit amount, 0 or more.");
+    if (!form.amenities.trim()) return setMsg("List the amenities, or enter None.");
+    if (!/^\+?[0-9]{9,14}$/.test(form.phone.replace(/\s/g, ""))) return setMsg("Enter a valid primary contact, e.g. 0712345678.");
+    const secondaryPhone = form.phone2.replace(/\s/g, "");
+    if (secondaryPhone && !/^\+?[0-9]{9,14}$/.test(secondaryPhone)) return setMsg("Enter a valid second contact, or leave it empty.");
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
@@ -355,7 +360,10 @@ function AddListing() {
       area: form.area.trim(),
       type: form.type,
       rent_ksh: Math.round(rent),
+      deposit_ksh: Math.round(deposit),
+      amenities: form.amenities.trim(),
       phone: form.phone.replace(/\s/g, ""),
+      secondary_phone: secondaryPhone || null,
       video_path: path,
       latitude: capture.lat,
       longitude: capture.lng,
@@ -389,8 +397,9 @@ function AddListing() {
           <input className="field" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="2-bedroom, Kilimani" />
         </label>
         <label className="block">
-          <span className="text-sm font-medium">Area / neighbourhood</span>
-          <input className="field" required maxLength={120} value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder="e.g. Kilimani" />
+          <span className="text-sm font-medium">Location</span>
+          <input className="field" required maxLength={120} value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder="Ngara, Nairobi" />
+          <span className="mt-1 block text-xs text-muted-foreground">Enter the neighbourhood and town or city.</span>
         </label>
         <label className="block">
           <span className="text-sm font-medium">Type</span>
@@ -404,8 +413,20 @@ function AddListing() {
           <input className="field" required inputMode="numeric" type="number" min={0} value={form.rent} onChange={(e) => setForm({ ...form, rent: e.target.value })} placeholder="25000" />
         </label>
         <label className="block">
-          <span className="text-sm font-medium">Phone number</span>
+          <span className="text-sm font-medium">Deposit (KSh)</span>
+          <input className="field" required inputMode="numeric" type="number" min={0} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: e.target.value })} placeholder="25000" />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium">Amenities</span>
+          <textarea className="field" required rows={3} maxLength={1000} value={form.amenities} onChange={(e) => setForm({ ...form, amenities: e.target.value })} placeholder="Water, electricity, parking, security…" />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium">Primary contact</span>
           <input className="field" required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="0712 345 678" />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium">Second contact <span className="font-normal text-muted-foreground">(optional, recommended)</span></span>
+          <input className="field" type="tel" value={form.phone2} onChange={(e) => setForm({ ...form, phone2: e.target.value })} placeholder="0712 345 678" />
         </label>
 
         <label className="block"><span className="text-sm font-medium">Available units</span><input className="field" type="number" min={0} max={2147483647} step={1} required value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })} /></label>

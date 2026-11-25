@@ -17,11 +17,13 @@ export type Database = {
       listings: {
         Row: {
           accuracy_m: number
+          amenities: string | null
           area: string | null
           availability_updated_at: string | null
           available_units: number | null
           capture_code: string
           created_at: string
+          deposit_ksh: number | null
           featured_until: string | null
           id: string
           latitude: number
@@ -31,6 +33,7 @@ export type Database = {
           photo_path: string | null
           rent_ksh: number
           review_required: boolean
+          secondary_phone: string | null
           title: string
           type: string
           verified_fake: boolean
@@ -38,11 +41,13 @@ export type Database = {
         }
         Insert: {
           accuracy_m: number
+          amenities?: string | null
           area?: string | null
           availability_updated_at?: string | null
           available_units?: number | null
           capture_code: string
           created_at?: string
+          deposit_ksh?: number | null
           featured_until?: string | null
           id?: string
           latitude: number
@@ -52,6 +57,7 @@ export type Database = {
           photo_path?: string | null
           rent_ksh: number
           review_required?: boolean
+          secondary_phone?: string | null
           title: string
           type: string
           verified_fake?: boolean
@@ -59,11 +65,13 @@ export type Database = {
         }
         Update: {
           accuracy_m?: number
+          amenities?: string | null
           area?: string | null
           availability_updated_at?: string | null
           available_units?: number | null
           capture_code?: string
           created_at?: string
+          deposit_ksh?: number | null
           featured_until?: string | null
           id?: string
           latitude?: number
@@ -73,6 +81,7 @@ export type Database = {
           photo_path?: string | null
           rent_ksh?: number
           review_required?: boolean
+          secondary_phone?: string | null
           title?: string
           type?: string
           verified_fake?: boolean

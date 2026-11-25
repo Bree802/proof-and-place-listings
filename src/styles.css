@@ -159,3 +159,11 @@
   .btn-secondary { @apply inline-flex items-center justify-center rounded-md border border-input bg-card px-4 py-3 font-medium text-foreground; }
   .stamp { @apply rounded bg-foreground/60 px-2 py-1 font-mono text-sm font-bold text-stamp; }
 }
+
+.leaflet-container { background: var(--muted); font: inherit; }
+.location-pin-shell { background: transparent; border: 0; }
+.location-pin { display: block; width: 28px; height: 28px; border: 3px solid var(--primary-foreground); border-radius: 50% 50% 50% 0; background: var(--primary); box-shadow: 0 2px 8px var(--foreground); transform: rotate(-45deg); }
+.location-pin::after { content: ""; display: block; width: 8px; height: 8px; margin: 7px; border-radius: 50%; background: var(--primary-foreground); }
+.search-radius { stroke: var(--primary); fill: var(--primary); fill-opacity: 0.08; stroke-opacity: 0.7; }
+.leaflet-control-attribution { background: var(--card); color: var(--muted-foreground); }
+.leaflet-control-attribution a { color: var(--primary); }

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add renter search by map pin, location name, or current location, with nearby available listings.
+- [x] Add host location wording, deposit, amenities, and an optional recommended second contact.
+
 - [x] Add the public breach-response protocol, clarify authorized agent assistance, and verify the privacy page on phone and desktop.
 
 - [x] Add opt-in, device-local in-site alerts for new house listings in chosen areas; add area entry and verify matching, read state, and persistence.

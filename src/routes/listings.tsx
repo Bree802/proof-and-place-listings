@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
+import { ListingSearch } from "@/components/listing-search";
 import { getPublicListings } from "@/lib/listings.functions";
+import { formatDistance, nearbyListings, type ActiveLocationSearch } from "@/lib/location-search";
+import type { Tables } from "@/integrations/supabase/types";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -73,10 +76,10 @@ function ReportForm({ listingId }: { listingId: string }) {
 export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
-      { title: "Saved listings — Keja Direct" },
-      { name: "description", content: "Browse GPS-stamped rental listings and follow areas for new-house alerts on Keja Direct." },
-      { property: "og:title", content: "Saved listings — Keja Direct" },
-      { property: "og:description", content: "Browse GPS-stamped rental listings and follow areas for new-house alerts on Keja Direct." },
+      { title: "Search rental listings — Keja Direct" },
+      { name: "description", content: "Search nearby rentals by place name, map pin, or current location and view GPS-stamped proof videos on Keja Direct." },
+      { property: "og:title", content: "Search rental listings — Keja Direct" },
+      { property: "og:description", content: "Search nearby rentals by place name, map pin, or current location and view GPS-stamped proof videos on Keja Direct." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -89,8 +92,15 @@ function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
   const client = useQueryClient();
   const [agreed, setAgreed] = useState(false);
+  const [activeSearch, setActiveSearch] = useState<ActiveLocationSearch | null>(null);
   useEffect(() => { setAgreed(localStorage.getItem("keja-direct:terms-agreed:v1") === "yes"); }, []);
   const toggleAgreed = (value: boolean) => { setAgreed(value); localStorage.setItem("keja-direct:terms-agreed:v1", value ? "yes" : "no"); };
+  const visibleListings = useMemo<Array<{ listing: Tables<"listings">; distanceKm: number | null }>>(
+    () => activeSearch
+      ? nearbyListings(data, activeSearch.center, activeSearch.radiusKm)
+      : data.map((listing) => ({ listing, distanceKm: null })),
+    [activeSearch, data],
+  );
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
@@ -102,34 +112,45 @@ function Listings() {
         <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link></span>
       </label>
       {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings.</p> : <>
-      <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
-      <ListingAlerts onView={async (listing) => {
-        await client.invalidateQueries({ queryKey: ["listings"] });
-        requestAnimationFrame(() => document.getElementById(`listing-${listing.id}`)?.scrollIntoView({ block: "start" }));
-      }} />
-      {data.length === 0 && <p className="text-muted-foreground">No available listings yet.</p>}
-      <ul className="space-y-4">
-        {data.map((l) => (
-          <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
-            <ProofVideo id={l.id} path={l.video_path} title={l.title} />
-            <div className="space-y-1 p-3 text-sm">
-              <p className="text-base font-semibold">{l.title}</p>
-              {l.area && <p className="capitalize text-muted-foreground">{l.area}</p>}
-              <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
-              <p>{l.available_units} units available</p>
-              <p className="text-xs text-muted-foreground">Availability updated: {l.availability_updated_at ? new Date(l.availability_updated_at).toLocaleString("en-KE") : "Not confirmed"}</p>
-              <p className="break-all text-xs text-muted-foreground">Listing reference: {l.id}</p>
-              <p><a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
-              <p className="font-mono text-xs text-muted-foreground">
-                {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
-              </p>
-              <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
-              <ReportForm listingId={l.id} />
-              <RefundRequestForm listingId={l.id} />
-            </div>
-          </li>
-        ))}
-      </ul>
+        <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
+        <ListingSearch value={activeSearch} onChange={setActiveSearch} />
+        <ListingAlerts onView={async (listing) => {
+          setActiveSearch(null);
+          await client.invalidateQueries({ queryKey: ["listings"] });
+          requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`listing-${listing.id}`)?.scrollIntoView({ block: "start" })));
+        }} />
+        <p className="mb-3 break-words text-sm text-muted-foreground" aria-live="polite">
+          {activeSearch
+            ? `${visibleListings.length} available ${visibleListings.length === 1 ? "listing" : "listings"} within ${activeSearch.radiusKm} km of ${activeSearch.label}.`
+            : `${data.length} available ${data.length === 1 ? "listing" : "listings"}.`}
+        </p>
+        {visibleListings.length === 0 && <p className="text-muted-foreground">{activeSearch ? "No available listings in this search area. Try a wider radius or another location." : "No available listings yet."}</p>}
+        <ul className="space-y-4">
+          {visibleListings.map(({ listing: l, distanceKm: distance }) => (
+            <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
+              <ProofVideo id={l.id} path={l.video_path} title={l.title} />
+              <div className="space-y-1 p-3 text-sm">
+                <p className="text-base font-semibold">{l.title}</p>
+                {l.area && <p className="capitalize text-muted-foreground">{l.area}</p>}
+                {distance !== null && <p className="font-medium text-primary">{formatDistance(distance)}</p>}
+                <p className="capitalize">{l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
+                <p>Deposit: {l.deposit_ksh === null ? "Not provided" : `KSh ${l.deposit_ksh.toLocaleString("en-KE")}`}</p>
+                {l.amenities && <p><span className="font-medium">Amenities:</span> <span className="whitespace-pre-wrap">{l.amenities}</span></p>}
+                <p>{l.available_units} units available</p>
+                <p className="text-xs text-muted-foreground">Availability updated: {l.availability_updated_at ? new Date(l.availability_updated_at).toLocaleString("en-KE") : "Not confirmed"}</p>
+                <p className="break-all text-xs text-muted-foreground">Listing reference: {l.id}</p>
+                <p>Primary contact: <a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
+                {l.secondary_phone && <p>Second contact: <a className="text-primary underline" href={`tel:${l.secondary_phone}`}>{l.secondary_phone}</a></p>}
+                <p className="font-mono text-xs text-muted-foreground">
+                  {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
+                </p>
+                <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
+                <ReportForm listingId={l.id} />
+                <RefundRequestForm listingId={l.id} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </>}
     </main>
   );
