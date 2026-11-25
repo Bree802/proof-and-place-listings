@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
 import { ListingSearch } from "@/components/listing-search";
+import { ProofVideo } from "@/components/proof-video";
 import { getPublicListings } from "@/lib/listings.functions";
 import { formatDistance, nearbyListings, type ActiveLocationSearch } from "@/lib/location-search";
 import type { Tables } from "@/integrations/supabase/types";
@@ -17,19 +18,6 @@ const listingsQuery = queryOptions({
   refetchOnWindowFocus: "always",
   queryFn: () => getPublicListings(),
 });
-
-function ProofVideo({ id, path, title }: { id: string; path: string | null; title: string }) {
-  const [attempt, setAttempt] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const source = path ? `/api/public/proof/${id}?retry=${attempt}` : null;
-  return <>
-    {source && !failed && <video key={source} src={source} controls playsInline preload="metadata" onError={() => setFailed(true)} className="w-full" aria-label={`Proof video for ${title}`} />}
-    {(!source || failed) && <div className="space-y-2 p-3 text-sm" role="alert">
-      <p>Video is unavailable or could not play. Retry, or try an updated Safari or Chrome.</p>
-      {path && <Button type="button" variant="outline" onClick={() => { setAttempt((value) => value + 1); setFailed(false); }}>Retry video</Button>}
-    </div>}
-  </>;
-}
 
 const REPORT_REASONS = [
   { value: "viewing_fee", label: "Asked for a viewing fee" },
