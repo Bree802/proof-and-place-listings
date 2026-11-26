@@ -1,0 +1,78 @@
+import { Client, Databases, Query } from 'node-appwrite';
+
+const PROFILES_TABLE_ID = '6b00f6970007887a4506';
+const PAYMENTS_TABLE_ID = 'payments';
+
+export default async ({ req, res, log, error }) => {
+  try {
+    const payload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    if (!payload || !payload.api_ref) {
+      return res.json({ success: false, message: 'Invalid webhook payload' }, 400);
+    }
+
+    // Fail closed: without a configured challenge, nobody can mark payments complete.
+    if (!process.env.INTASEND_WEBHOOK_CHALLENGE || payload.challenge !== process.env.INTASEND_WEBHOOK_CHALLENGE) {
+      error(`Invalid challenge for ${payload.api_ref}`);
+      return res.json({ success: false, message: 'Unauthorized webhook' }, 401);
+    }
+
+    const client = new Client()
+      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
+      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
+      .setKey(process.env.APPWRITE_API_KEY);
+
+    const databases = new Databases(client);
+    const databaseId = process.env.APPWRITE_DATABASE_ID;
+
+    const paymentList = await databases.listDocuments(databaseId, PAYMENTS_TABLE_ID, [
+      Query.equal('api_ref', payload.api_ref),
+      Query.limit(1),
+    ]);
+
+    if (paymentList.documents.length === 0) {
+      error(`No payment found for api_ref: ${payload.api_ref}`);
+      return res.json({ success: false, message: 'Payment record not found' }, 404);
+    }
+
+    const paymentDoc = paymentList.documents[0];
+
+    if (paymentDoc.status === 'COMPLETE') {
+      return res.json({ success: true, message: 'Already processed' });
+    }
+
+    if (payload.state === 'COMPLETE') {
+      await databases.updateDocument(databaseId, PAYMENTS_TABLE_ID, paymentDoc.$id, {
+        status: 'COMPLETE',
+        mpesa_reference: payload.mpesa_reference || payload.invoice_id || '',
+      });
+
+      const profileList = await databases.listDocuments(databaseId, PROFILES_TABLE_ID, [
+        Query.equal('user_id', paymentDoc.user_id),
+        Query.limit(1),
+      ]);
+
+      if (profileList.documents.length > 0) {
+        const profileDoc = profileList.documents[0];
+        const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+        const newExpiry = new Date(Date.now() + thirtyDaysMs).toISOString();
+
+        const updateData =
+          paymentDoc.plan_type === 'TENANT_UNLOCK'
+            ? { contact_unlock_expires_at: newExpiry }
+            : { featured_reel_expires_at: newExpiry };
+
+        await databases.updateDocument(databaseId, PROFILES_TABLE_ID, profileDoc.$id, updateData);
+        log(`Updated profile ${profileDoc.$id} for ${paymentDoc.plan_type} until ${newExpiry}`);
+      }
+    } else if (payload.state === 'FAILED') {
+      await databases.updateDocument(databaseId, PAYMENTS_TABLE_ID, paymentDoc.$id, {
+        status: 'FAILED',
+      });
+    }
+
+    return res.json({ success: true });
+  } catch (err) {
+    error(err.message);
+    return res.json({ success: false, message: 'Webhook processing error' }, 500);
+  }
+};
