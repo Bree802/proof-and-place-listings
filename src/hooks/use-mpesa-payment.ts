@@ -11,20 +11,12 @@ import {
   PAYMENT_POLL_TIMEOUT_MS,
   type MpesaPlanType,
 } from "@/lib/mpesa-payment";
+import { paymentExecutionFailure } from "@/lib/mpesa-execution";
 
 export type MpesaPaymentStage = "idle" | "sending" | "waiting" | "success" | "timeout" | "error";
 
-type ExecutionResult = { success?: boolean; message?: string };
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-
-function executionResult(body: string): ExecutionResult {
-  try {
-    return JSON.parse(body) as ExecutionResult;
-  } catch {
-    return { success: false, message: "The payment service returned an unreadable response." };
-  }
-}
 
 export function useMpesaPayment() {
   const { userId, ready, requireUserId, refreshProfile } = useAppwriteAccount();
@@ -125,9 +117,8 @@ export function useMpesaPayment() {
         JSON.stringify({ userid, planType, phoneNumber }),
         false,
       );
-      const result = executionResult(execution.responseBody);
-      if (!result.success)
-        throw new Error(result.message || "The M-Pesa prompt could not be sent.");
+      const failure = paymentExecutionFailure(execution);
+      if (failure) throw new Error(failure);
       await pollForConfirmation(userid, planType, requestGeneration);
     } catch (caught) {
       if (generation.current !== requestGeneration) return;
