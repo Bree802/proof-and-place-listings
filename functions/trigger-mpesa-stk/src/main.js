@@ -38,7 +38,16 @@ export default async ({ req, res, log, error }) => {
       .setKey(process.env.APPWRITE_API_KEY);
 
     const databases = new Databases(client);
-    const databaseId = process.env.APPWRITE_DATABASE_ID;
+    const databaseId = process.env.APPWRITE_DATABASE_ID || process.env.DATABASE_ID;
+
+    if (!databaseId || !process.env.APPWRITE_API_KEY) {
+      error('Missing APPWRITE_DATABASE_ID/DATABASE_ID or APPWRITE_API_KEY.');
+      return res.json({ success: false, message: 'Payment database access is not configured.' }, 500);
+    }
+    if (!process.env.INTASEND_SECRET_KEY) {
+      error('Missing INTASEND_SECRET_KEY.');
+      return res.json({ success: false, message: 'M-Pesa payment credentials are not configured.' }, 500);
+    }
 
     const paymentDoc = await databases.createDocument(databaseId, 'payments', ID.unique(), {
       user_id: userId,

@@ -31,7 +31,7 @@
 - [x] Build reusable Appwrite M-Pesa prompts for KSh 50 contact unlock and KSh 1,000 Featured Reel, with profile polling and expiry-based UI gates.
 - [x] Confirm Intasend approval and choose permanent Appwrite email/password authentication with tenant/host profiles.
 - [x] Add Appwrite email/password sign-up/sign-in, automatic Profiles creation, and require sign-in before opening payment modals.
-- [ ] Verify a real M-Pesa payment and profile unlock; live charging has not been tested.
+- [ ] Diagnose the live payment function's HTTP 500, then verify one KSh 50 M-Pesa prompt and profile unlock; the first real attempt failed before a phone prompt was sent.
 - [x] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
 - [x] Describe the planned Frankfurt, Germany data location and Appwrite migration without claiming data has already moved.
 - [ ] Migrate application database and video storage to the new Appwrite project in Frankfurt; payment functions are connected separately, and listing data/video migration remains unverified.
