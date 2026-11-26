@@ -1,4 +1,4 @@
-import { Client, Databases, Query } from "node-appwrite";
+import { createAppwriteRest } from "./appwrite-rest.js";
 
 function actualError(err) {
   const message = err instanceof Error ? err.message : String(err);
@@ -37,15 +37,14 @@ export default async ({ req, res, log, error }) => {
       );
     }
 
-    const client = new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
-      .setKey(process.env.APPWRITE_API_KEY);
-
-    const databases = new Databases(client);
+    const databases = createAppwriteRest({
+      endpoint: process.env.APPWRITE_FUNCTION_API_ENDPOINT,
+      projectId: process.env.APPWRITE_FUNCTION_PROJECT_ID,
+      apiKey: process.env.APPWRITE_API_KEY,
+    });
     const paymentList = await databases.listDocuments(databaseId, paymentsTableId, [
-      Query.equal("api_ref", payload.api_ref),
-      Query.limit(1),
+      { method: "equal", attribute: "api_ref", values: [payload.api_ref] },
+      { method: "limit", values: [1] },
     ]);
 
     if (paymentList.documents.length === 0) {
@@ -66,8 +65,8 @@ export default async ({ req, res, log, error }) => {
       });
 
       const profileList = await databases.listDocuments(databaseId, profilesTableId, [
-        Query.equal("user_id", paymentDoc.user_id),
-        Query.limit(1),
+        { method: "equal", attribute: "user_id", values: [paymentDoc.user_id] },
+        { method: "limit", values: [1] },
       ]);
 
       if (profileList.documents.length > 0) {

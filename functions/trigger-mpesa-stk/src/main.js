@@ -1,11 +1,11 @@
-import { Client, Databases, ID } from "node-appwrite";
+import { createAppwriteRest } from "./appwrite-rest.js";
 import { postIntaSendJson } from "./intasend-request.js";
 
 const PLANS = {
   TENANT_UNLOCK: { amount: 50, narrative: "Tenant Contact Unlock (30 Days)" },
   HOST_FEATURED_REEL: { amount: 1000, narrative: "Host Featured Reel (30 Days)" },
 };
-const FUNCTION_VERSION = "2026-11-26-native-https-v2";
+const FUNCTION_VERSION = "2026-11-26-native-https-v3";
 
 function normalizeKenyanPhone(phone) {
   const cleaned = String(phone).replace(/\s+/g, "").replace(/^\+/, "");
@@ -71,14 +71,13 @@ export default async ({ req, res, log, error }) => {
       );
     }
 
-    const client = new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
-      .setKey(process.env.APPWRITE_API_KEY);
-
-    const databases = new Databases(client);
+    const databases = createAppwriteRest({
+      endpoint: process.env.APPWRITE_FUNCTION_API_ENDPOINT,
+      projectId: process.env.APPWRITE_FUNCTION_PROJECT_ID,
+      apiKey: process.env.APPWRITE_API_KEY,
+    });
     step = "saving the payment record";
-    const paymentDoc = await databases.createDocument(databaseId, paymentsTableId, ID.unique(), {
+    const paymentDoc = await databases.createDocument(databaseId, paymentsTableId, {
       user_id: userId,
       plan_type: planType,
       amount: plan.amount,

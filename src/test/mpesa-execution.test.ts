@@ -39,13 +39,13 @@ describe("Appwrite payment execution diagnostics", () => {
           success: false,
           message: "Payment function error while contacting IntaSend: fetch failed",
           code: 500,
-          functionVersion: "2026-11-26-native-https-v2",
+          functionVersion: "2026-11-26-native-https-v3",
         }),
         responseStatusCode: 500,
         errors: "",
       }),
     ).toBe(
-      "Payment function error while contacting IntaSend: fetch failed (code 500) [function 2026-11-26-native-https-v2]",
+      "Payment function error while contacting IntaSend: fetch failed (code 500) [function 2026-11-26-native-https-v3]",
     );
   });
 
