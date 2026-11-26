@@ -5,7 +5,8 @@ const APPWRITE_ENDPOINT = "https://fra.cloud.appwrite.io/v1";
 const APPWRITE_PROJECT_ID = "6b00eefc001109ecc0ca";
 
 // Public project configuration, not a secret. The environment variable can override it at deploy time.
-export const APPWRITE_DATABASE_ID = import.meta.env["VITE_APPWRITE_DATABASE_ID"] || "6b00f265001429573122";
+export const APPWRITE_DATABASE_ID =
+  import.meta.env["VITE_APPWRITE_DATABASE_ID"] || "6b00f265001429573122";
 export const PROFILES_TABLE_ID = "6b00f6970007887a4506";
 export const PAYMENTS_TABLE_ID = "payments";
 export const TRIGGER_MPESA_FUNCTION_ID = "trigger_mpesa_stk";

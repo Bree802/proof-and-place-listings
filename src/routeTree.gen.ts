@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AppwriteAuthRouteImport } from './routes/appwrite-auth'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ListingsRouteImport } from './routes/listings'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -27,6 +28,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppwriteAuthRoute = AppwriteAuthRouteImport.update({
+  id: '/appwrite-auth',
+  path: '/appwrite-auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -72,6 +78,7 @@ const ApiPublicProofIdRoute = ApiPublicProofIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/appwrite-auth': typeof AppwriteAuthRoute
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/appwrite-auth': typeof AppwriteAuthRoute
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/appwrite-auth': typeof AppwriteAuthRoute
   '/auth': typeof AuthRoute
   '/listings': typeof ListingsRoute
   '/privacy': typeof PrivacyRoute
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/appwrite-auth'
     | '/auth'
     | '/listings'
     | '/privacy'
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/appwrite-auth'
     | '/auth'
     | '/listings'
     | '/privacy'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/appwrite-auth'
     | '/auth'
     | '/listings'
     | '/privacy'
@@ -145,6 +157,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AppwriteAuthRoute: typeof AppwriteAuthRoute
   AuthRoute: typeof AuthRoute
   ListingsRoute: typeof ListingsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appwrite-auth': {
+      id: '/appwrite-auth'
+      path: '/appwrite-auth'
+      fullPath: '/appwrite-auth'
+      preLoaderRoute: typeof AppwriteAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -243,6 +263,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AppwriteAuthRoute: AppwriteAuthRoute,
   AuthRoute: AuthRoute,
   ListingsRoute: ListingsRoute,
   PrivacyRoute: PrivacyRoute,

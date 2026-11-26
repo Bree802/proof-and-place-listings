@@ -25,10 +25,10 @@ export function hasProfileReelBoost(
   now: Date = new Date(),
 ): boolean {
   return Boolean(
-    userId
-    && listing.owner_id === userId
-    && isPublicListing(listing)
-    && hasActivePlan(profile, "HOST_FEATURED_REEL", now)
+    userId &&
+    listing.owner_id === userId &&
+    isPublicListing(listing) &&
+    hasActivePlan(profile, "HOST_FEATURED_REEL", now),
   );
 }
 
@@ -39,7 +39,11 @@ export function prioritizeProfileReels<T extends ProfileReelCandidate>(
   now: Date = new Date(),
 ): T[] {
   return listings
-    .map((listing, index) => ({ listing, index, boosted: hasProfileReelBoost(listing, userId, profile, now) }))
+    .map((listing, index) => ({
+      listing,
+      index,
+      boosted: hasProfileReelBoost(listing, userId, profile, now),
+    }))
     .sort((a, b) => Number(b.boosted) - Number(a.boosted) || a.index - b.index)
     .map(({ listing }) => listing);
 }

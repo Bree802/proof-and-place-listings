@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { appwriteFunctions, TRIGGER_MPESA_FUNCTION_ID } from "@/integrations/appwrite/client";
-import { useAppwriteAccount } from "@/components/appwrite-account";
+import { useAppwriteAccount } from "@/components/appwrite-account-context";
 import {
   hasActivePlan,
   MPESA_PLANS,
@@ -14,7 +15,8 @@ import {
 export type MpesaPaymentStage = "idle" | "sending" | "waiting" | "success" | "timeout" | "error";
 
 type ExecutionResult = { success?: boolean; message?: string };
-const wait = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+const wait = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
 function executionResult(body: string): ExecutionResult {
   try {
@@ -25,7 +27,8 @@ function executionResult(body: string): ExecutionResult {
 }
 
 export function useMpesaPayment() {
-  const { requireUserId, refreshProfile } = useAppwriteAccount();
+  const { userId, ready, requireUserId, refreshProfile } = useAppwriteAccount();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [planType, setPlanType] = useState<MpesaPlanType | null>(null);
   const [phone, setPhone] = useState("");
@@ -34,16 +37,46 @@ export function useMpesaPayment() {
   const generation = useRef(0);
   const payingUserId = useRef<string | null>(null);
 
-  useEffect(() => () => { generation.current += 1; }, []);
+  useEffect(
+    () => () => {
+      generation.current += 1;
+    },
+    [],
+  );
 
-  const start = useCallback((nextPlan: MpesaPlanType) => {
-    generation.current += 1;
-    setPlanType(nextPlan);
-    setPhone("");
-    setError("");
-    setStage("idle");
-    setOpen(true);
-  }, []);
+  const start = useCallback(
+    async (nextPlan: MpesaPlanType) => {
+      generation.current += 1;
+      try {
+        const userid = await requireUserId();
+        payingUserId.current = userid;
+        setPlanType(nextPlan);
+        setPhone("");
+        setError("");
+        setStage("idle");
+        setOpen(true);
+      } catch {
+        sessionStorage.setItem("keja-direct:pending-payment", nextPlan);
+        sessionStorage.setItem("keja-direct:payment-return", window.location.pathname);
+        await navigate({ to: "/appwrite-auth" });
+      }
+    },
+    [navigate, requireUserId],
+  );
+
+  useEffect(() => {
+    if (!ready || !userId) return;
+    const pending = sessionStorage.getItem("keja-direct:pending-payment");
+    const returnTo = sessionStorage.getItem("keja-direct:payment-return");
+    if (
+      (pending === "TENANT_UNLOCK" || pending === "HOST_FEATURED_REEL") &&
+      returnTo === window.location.pathname
+    ) {
+      sessionStorage.removeItem("keja-direct:pending-payment");
+      sessionStorage.removeItem("keja-direct:payment-return");
+      void start(pending);
+    }
+  }, [ready, start, userId]);
 
   const close = useCallback(() => {
     generation.current += 1;
@@ -52,22 +85,25 @@ export function useMpesaPayment() {
     setError("");
   }, []);
 
-  const pollForConfirmation = useCallback(async (userId: string, plan: MpesaPlanType, requestGeneration: number) => {
-    const startedAt = Date.now();
-    setStage("waiting");
-    while (Date.now() - startedAt < PAYMENT_POLL_TIMEOUT_MS) {
-      await wait(PAYMENT_POLL_INTERVAL_MS);
-      if (generation.current !== requestGeneration) return;
-      const profile = await refreshProfile(userId);
-      if (generation.current !== requestGeneration) return;
-      if (hasActivePlan(profile, plan)) {
-        setStage("success");
-        toast.success(MPESA_PLANS[plan].successMessage);
-        return;
+  const pollForConfirmation = useCallback(
+    async (userid: string, plan: MpesaPlanType, requestGeneration: number) => {
+      const startedAt = Date.now();
+      setStage("waiting");
+      while (Date.now() - startedAt < PAYMENT_POLL_TIMEOUT_MS) {
+        await wait(PAYMENT_POLL_INTERVAL_MS);
+        if (generation.current !== requestGeneration) return;
+        const profile = await refreshProfile(userid);
+        if (generation.current !== requestGeneration) return;
+        if (hasActivePlan(profile, plan)) {
+          setStage("success");
+          toast.success(MPESA_PLANS[plan].successMessage);
+          return;
+        }
       }
-    }
-    if (generation.current === requestGeneration) setStage("timeout");
-  }, [refreshProfile]);
+      if (generation.current === requestGeneration) setStage("timeout");
+    },
+    [refreshProfile],
+  );
 
   const submit = useCallback(async () => {
     if (!planType) return;
@@ -90,11 +126,16 @@ export function useMpesaPayment() {
         false,
       );
       const result = executionResult(execution.responseBody);
-      if (!result.success) throw new Error(result.message || "The M-Pesa prompt could not be sent.");
+      if (!result.success)
+        throw new Error(result.message || "The M-Pesa prompt could not be sent.");
       await pollForConfirmation(userid, planType, requestGeneration);
     } catch (caught) {
       if (generation.current !== requestGeneration) return;
-      setError(caught instanceof Error ? caught.message : "The M-Pesa prompt could not be sent. Try again.");
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "The M-Pesa prompt could not be sent. Try again.",
+      );
       setStage("error");
     }
   }, [phone, planType, pollForConfirmation, requireUserId]);
@@ -107,7 +148,11 @@ export function useMpesaPayment() {
       await pollForConfirmation(payingUserId.current, planType, requestGeneration);
     } catch (caught) {
       if (generation.current !== requestGeneration) return;
-      setError(caught instanceof Error ? caught.message : "Payment status could not be checked. Try again.");
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Payment status could not be checked. Try again.",
+      );
       setStage("error");
     }
   }, [planType, pollForConfirmation]);

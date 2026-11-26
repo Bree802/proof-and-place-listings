@@ -21,11 +21,22 @@ export const MPESA_PLANS = {
 } as const;
 
 export type MpesaPlanType = keyof typeof MPESA_PLANS;
+export type AppwriteUserRole = "tenant" | "host";
 export type PaymentProfile = {
   user_id?: string;
+  Role?: AppwriteUserRole;
   contact_unlock_expires_at?: string | null;
   featured_reel_expires_at?: string | null;
 };
+
+export function newPaymentProfile(userId: string, role: AppwriteUserRole) {
+  return {
+    user_id: userId,
+    Role: role,
+    contact_unlock_expires_at: null,
+    featured_reel_expires_at: null,
+  };
+}
 
 /** Returns the backend-compatible Kenyan MSISDN, or null for invalid input. */
 export function normalizeKenyanPhone(input: string): string | null {

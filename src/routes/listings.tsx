@@ -10,7 +10,7 @@ import { ProofVideo } from "@/components/proof-video";
 import { RenterSafetyNote } from "@/components/renter-safety-note";
 import { getPublicListings } from "@/lib/listings.functions";
 import { formatDistance, nearbyListings, type ActiveLocationSearch } from "@/lib/location-search";
-import { useAppwriteAccount } from "@/components/appwrite-account";
+import { useAppwriteAccount } from "@/components/appwrite-account-context";
 import { useMpesaPayment } from "@/hooks/use-mpesa-payment";
 import { MpesaPaymentModal } from "@/components/mpesa-payment-modal";
 import { hasActivePlan } from "@/lib/mpesa-payment";
@@ -143,7 +143,7 @@ function Listings() {
                 </> : <div className="space-y-2 rounded-md border bg-background p-3">
                   <p className="font-medium">Host contacts are locked.</p>
                   <p className="text-xs text-muted-foreground">One payment unlocks every host contact for 30 days.</p>
-                  <Button type="button" size="sm" onClick={() => payment.start("TENANT_UNLOCK")}>Unlock all contacts · KSh 50 / 30 days</Button>
+                  <Button type="button" size="sm" onClick={() => void payment.start("TENANT_UNLOCK")}>Unlock all contacts · KSh 50 / 30 days</Button>
                 </div>}
                 <p className="font-mono text-xs text-muted-foreground">
                   {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
