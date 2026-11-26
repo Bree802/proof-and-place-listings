@@ -5,6 +5,7 @@ const PLANS = {
   TENANT_UNLOCK: { amount: 50, narrative: "Tenant Contact Unlock (30 Days)" },
   HOST_FEATURED_REEL: { amount: 1000, narrative: "Host Featured Reel (30 Days)" },
 };
+const FUNCTION_VERSION = "2026-11-26-native-https-v2";
 
 function normalizeKenyanPhone(phone) {
   const cleaned = String(phone).replace(/\s+/g, "").replace(/^\+/, "");
@@ -24,6 +25,7 @@ function actualError(err) {
 }
 
 export default async ({ req, res, log, error }) => {
+  let step = "reading the request";
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     const { planType, phoneNumber } = body || {};
@@ -32,7 +34,11 @@ export default async ({ req, res, log, error }) => {
 
     if (!userId || !planType || !phoneNumber || !PLANS[planType]) {
       return res.json(
-        { success: false, message: "Invalid userId, planType, or phoneNumber." },
+        {
+          success: false,
+          message: "Invalid userId, planType, or phoneNumber.",
+          functionVersion: FUNCTION_VERSION,
+        },
         400,
       );
     }
@@ -71,6 +77,7 @@ export default async ({ req, res, log, error }) => {
       .setKey(process.env.APPWRITE_API_KEY);
 
     const databases = new Databases(client);
+    step = "saving the payment record";
     const paymentDoc = await databases.createDocument(databaseId, paymentsTableId, ID.unique(), {
       user_id: userId,
       plan_type: planType,
@@ -82,6 +89,7 @@ export default async ({ req, res, log, error }) => {
 
     const intasendUrl =
       process.env.INTASEND_STK_URL || "https://payment.intasend.com/api/v1/payment/mpesa-stk-push/";
+    step = "contacting IntaSend";
     const intasendRes = await postIntaSendJson(intasendUrl, process.env.INTASEND_SECRET_KEY, {
       public_key: process.env.INTASEND_PUBLISHABLE_KEY,
       amount: plan.amount,
@@ -125,6 +133,7 @@ export default async ({ req, res, log, error }) => {
     log(`STK push sent for ${apiRef}`);
     return res.json({
       success: true,
+      functionVersion: FUNCTION_VERSION,
       paymentDocumentId: paymentDoc.$id,
       apiRef,
     });
@@ -134,8 +143,9 @@ export default async ({ req, res, log, error }) => {
     return res.json(
       {
         success: false,
-        message: `Payment function error: ${message}`,
+        message: `Payment function error while ${step}: ${message}`,
         code: typeof err?.code === "number" ? err.code : 500,
+        functionVersion: FUNCTION_VERSION,
       },
       500,
     );

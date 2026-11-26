@@ -31,7 +31,7 @@
 - [x] Build reusable Appwrite M-Pesa prompts for KSh 50 contact unlock and KSh 1,000 Featured Reel, with profile polling and expiry-based UI gates.
 - [x] Confirm Intasend approval and choose permanent Appwrite email/password authentication with tenant/host profiles.
 - [x] Add Appwrite email/password sign-up/sign-in, automatic Profiles creation, and require sign-in before opening payment modals.
-- [ ] Verify one KSh 50 M-Pesa prompt and profile unlock after redeploying the isolated IntaSend HTTPS request; the corrected URL was saved, but the latest test hit the Appwrite/Node fetch-dispatcher conflict (`invalid onError method`) before a phone prompt.
+- [ ] Verify the connected-repository deployment using function version `2026-11-26-native-https-v2` without a charge, then verify one KSh 50 M-Pesa prompt and profile unlock; two tests returned the old `invalid onError method` failure before a phone prompt.
 - [x] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
 - [x] Describe the planned Frankfurt, Germany data location and Appwrite migration without claiming data has already moved.
 - [ ] Migrate application database and video storage to the new Appwrite project in Frankfurt; payment functions are connected separately, and listing data/video migration remains unverified.

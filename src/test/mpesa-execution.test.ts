@@ -32,6 +32,23 @@ describe("Appwrite payment execution diagnostics", () => {
     ).toBe("APPWRITE_API_KEY is missing (code 500)");
   });
 
+  it("shows the deployed function version and failing stage", () => {
+    expect(
+      paymentExecutionFailure({
+        responseBody: JSON.stringify({
+          success: false,
+          message: "Payment function error while contacting IntaSend: fetch failed",
+          code: 500,
+          functionVersion: "2026-11-26-native-https-v2",
+        }),
+        responseStatusCode: 500,
+        errors: "",
+      }),
+    ).toBe(
+      "Payment function error while contacting IntaSend: fetch failed (code 500) [function 2026-11-26-native-https-v2]",
+    );
+  });
+
   it("accepts a successful execution without raising an error", () => {
     expect(
       paymentExecutionFailure({
