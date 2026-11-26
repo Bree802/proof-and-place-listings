@@ -1,4 +1,5 @@
 import { Client, Databases, ID } from "node-appwrite";
+import { postIntaSendJson } from "./intasend-request.js";
 
 const PLANS = {
   TENANT_UNLOCK: { amount: 50, narrative: "Tenant Contact Unlock (30 Days)" },
@@ -81,25 +82,26 @@ export default async ({ req, res, log, error }) => {
 
     const intasendUrl =
       process.env.INTASEND_STK_URL || "https://payment.intasend.com/api/v1/payment/mpesa-stk-push/";
-    const intasendRes = await fetch(intasendUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.INTASEND_SECRET_KEY}`,
-      },
-      body: JSON.stringify({
-        public_key: process.env.INTASEND_PUBLISHABLE_KEY,
-        amount: plan.amount,
-        phone_number: formattedPhone,
-        api_ref: apiRef,
-        narrative: plan.narrative,
-      }),
+    const intasendRes = await postIntaSendJson(intasendUrl, process.env.INTASEND_SECRET_KEY, {
+      public_key: process.env.INTASEND_PUBLISHABLE_KEY,
+      amount: plan.amount,
+      phone_number: formattedPhone,
+      api_ref: apiRef,
+      narrative: plan.narrative,
     });
 
-    const intasendData = await intasendRes.json();
+    const intasendData = intasendRes.data;
 
     if (!intasendRes.ok) {
-      const detail = intasendData.message || intasendData.detail || JSON.stringify(intasendData);
+      const detail =
+        intasendData?.message ||
+        intasendData?.detail ||
+        intasendData?.errors
+          ?.map((item) => item.detail)
+          .filter(Boolean)
+          .join("; ") ||
+        intasendRes.text ||
+        "Unknown provider error";
       error(`IntaSend error (${intasendRes.status}): ${detail}`);
       await databases.updateDocument(databaseId, paymentsTableId, paymentDoc.$id, {
         status: "FAILED",
@@ -111,6 +113,12 @@ export default async ({ req, res, log, error }) => {
           code: intasendRes.status,
         },
         502,
+      );
+    }
+
+    if (!intasendData || typeof intasendData !== "object") {
+      throw new Error(
+        "IntaSend returned an unreadable success response; payment remains pending confirmation.",
       );
     }
 
