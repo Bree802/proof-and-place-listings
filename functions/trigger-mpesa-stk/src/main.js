@@ -14,7 +14,12 @@ function normalizeKenyanPhone(phone) {
 }
 
 function actualError(err) {
-  return err instanceof Error ? err.message : String(err);
+  const message = err instanceof Error ? err.message : String(err);
+  const cause = err?.cause;
+  if (!cause) return message;
+  const causeMessage = cause instanceof Error ? cause.message : String(cause);
+  const causeCode = cause?.code ? ` (${cause.code})` : "";
+  return `${message}: ${causeMessage}${causeCode}`;
 }
 
 export default async ({ req, res, log, error }) => {
