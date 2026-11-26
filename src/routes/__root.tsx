@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { AccountContext, AccountNav } from "@/components/account-nav";
+import { AppwriteAccountProvider } from "@/components/appwrite-account";
+import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -137,9 +139,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AccountContext.Provider value={account}>
-      <AccountNav />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+        <AppwriteAccountProvider>
+          <AccountNav />
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <Toaster />
+        </AppwriteAccountProvider>
       </AccountContext.Provider>
     </QueryClientProvider>
   );

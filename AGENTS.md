@@ -21,5 +21,7 @@
 - Track refund approval and externally completed payment separately; require confirmed eligibility and a real payment reference before recording a refund as paid.
 - Keep whole-unit validation and visibility predicates in the browser-safe availability module with rule tests.
 - Appwrite is the planned replacement for application database and storage; preserve the working Lovable Cloud integration until the destination project and migration are verified to avoid losing records, video access, or permission controls.
+- Appwrite owns M-Pesa executions and payment Profiles while listings, proof videos, and existing accounts remain on Lovable Cloud; use the Appwrite session user for payments, never a browser-supplied user ID as proof of identity.
+- Keep M-Pesa plan prices, phone normalization, and profile-expiry gates in a browser-safe module with rule tests; confirm payment by reading the Profiles row rather than letting the browser write its own access expiry.
 - Keep external legal references in the shared legal-section link field so policy citations render as accessible links without parsing arbitrary HTML.
 - Reels eligibility lives in src/lib/reels.ts with rule tests; paid featuring is stored as listings.featured_until, which only admins/payment processing may set.

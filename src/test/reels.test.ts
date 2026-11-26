@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFeaturedInReels } from "@/lib/reels";
+import { hasProfileReelBoost, isFeaturedInReels, prioritizeProfileReels } from "@/lib/reels";
 
 const base = { available_units: 2, review_required: false, verified_fake: false, featured_until: null };
 const now = new Date("2027-02-10T00:00:00Z");
@@ -22,5 +22,31 @@ describe("reels featuring", () => {
   });
   it("leaves out listings uploaded before launch", () => {
     expect(isFeaturedInReels({ ...base, created_at: "2026-11-24T10:00:00Z" }, now)).toBe(false);
+  });
+
+  it("boosts a host's own listings while the Appwrite profile payment is active", () => {
+    const listing = { ...base, owner_id: "host-1", created_at: "2027-02-05T00:00:00Z" };
+    const profile = { featured_reel_expires_at: "2027-02-20T00:00:00Z" };
+    expect(hasProfileReelBoost(listing, "host-1", profile, now)).toBe(true);
+  });
+
+  it("does not let one host's payment boost another host's listing", () => {
+    const listing = { ...base, owner_id: "host-2", created_at: "2027-02-05T00:00:00Z" };
+    const profile = { featured_reel_expires_at: "2027-02-20T00:00:00Z" };
+    expect(hasProfileReelBoost(listing, "host-1", profile, now)).toBe(false);
+  });
+
+  it("removes the profile boost immediately at expiry", () => {
+    const listing = { ...base, owner_id: "host-1", created_at: "2027-02-05T00:00:00Z" };
+    const profile = { featured_reel_expires_at: now.toISOString() };
+    expect(hasProfileReelBoost(listing, "host-1", profile, now)).toBe(false);
+  });
+
+  it("places profile-boosted listings first without changing the order of other reels", () => {
+    const first = { ...base, id: "ordinary-1", owner_id: "host-2", created_at: "2027-02-05T00:00:00Z" };
+    const second = { ...base, id: "boosted", owner_id: "host-1", created_at: "2027-02-05T00:00:00Z" };
+    const third = { ...base, id: "ordinary-2", owner_id: "host-3", created_at: "2027-02-05T00:00:00Z" };
+    const profile = { featured_reel_expires_at: "2027-02-20T00:00:00Z" };
+    expect(prioritizeProfileReels([first, second, third], "host-1", profile, now).map((listing) => listing.id)).toEqual(["boosted", "ordinary-1", "ordinary-2"]);
   });
 });

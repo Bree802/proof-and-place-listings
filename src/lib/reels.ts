@@ -1,4 +1,5 @@
 import { isPublicListing, type Availability } from "@/lib/availability";
+import { hasActivePlan, type PaymentProfile } from "@/lib/mpesa-payment";
 
 // Launch free period: listings uploaded before this moment are featured for free.
 export const LAUNCH_AT = new Date("2026-12-01T00:00:00+03:00");
@@ -12,4 +13,33 @@ export function isFeaturedInReels(listing: ReelCandidate, now: Date = new Date()
   const created = new Date(listing.created_at);
   if (created >= LAUNCH_AT && created < FREE_FEATURE_ENDS_AT) return true;
   return listing.featured_until !== null && new Date(listing.featured_until) > now;
+}
+
+export type ProfileReelCandidate = ReelCandidate & { owner_id: string | null };
+
+/** A host's Appwrite profile can boost only that host's own listings. */
+export function hasProfileReelBoost(
+  listing: ProfileReelCandidate,
+  userId: string | null,
+  profile: PaymentProfile | null,
+  now: Date = new Date(),
+): boolean {
+  return Boolean(
+    userId
+    && listing.owner_id === userId
+    && isPublicListing(listing)
+    && hasActivePlan(profile, "HOST_FEATURED_REEL", now)
+  );
+}
+
+export function prioritizeProfileReels<T extends ProfileReelCandidate>(
+  listings: T[],
+  userId: string | null,
+  profile: PaymentProfile | null,
+  now: Date = new Date(),
+): T[] {
+  return listings
+    .map((listing, index) => ({ listing, index, boosted: hasProfileReelBoost(listing, userId, profile, now) }))
+    .sort((a, b) => Number(b.boosted) - Number(a.boosted) || a.index - b.index)
+    .map(({ listing }) => listing);
 }

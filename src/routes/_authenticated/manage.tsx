@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { isPublicListing } from "@/lib/availability";
 import { isRefundableReason } from "@/lib/refund-request";
 import type { Tables } from "@/integrations/supabase/types";
+import { useAppwriteAccount } from "@/components/appwrite-account";
+import { useMpesaPayment } from "@/hooks/use-mpesa-payment";
+import { MpesaPaymentModal } from "@/components/mpesa-payment-modal";
+import { hasActivePlan } from "@/lib/mpesa-payment";
 
 const managementQuery = queryOptions({ queryKey: ["management"], queryFn: () => managementData(), staleTime: 0 });
 export const Route = createFileRoute("/_authenticated/manage")({
@@ -17,11 +21,21 @@ export const Route = createFileRoute("/_authenticated/manage")({
 function Manage() {
   const { data } = useSuspenseQuery(managementQuery);
   const client = useQueryClient();
+  const { profile } = useAppwriteAccount();
+  const payment = useMpesaPayment();
+  const featuredActive = hasActivePlan(profile, "HOST_FEATURED_REEL");
   const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: ["management"] }), client.invalidateQueries({ queryKey: ["listings"] }), client.invalidateQueries({ queryKey: ["area-alerts"] })]); };
   return <main className="mx-auto max-w-md space-y-5 p-4 pb-12"><header className="flex items-center justify-between gap-3"><div><p className="font-bold text-primary">Keja Direct</p><h1 className="text-2xl font-bold">{data.admin ? "Brenda’s review" : "My listings"}</h1></div><Button asChild size="sm"><Link to="/">Add listing</Link></Button></header><Button asChild variant="link" className="p-0"><Link to="/listings">Public listings</Link></Button>
     {!data.admin && <p className="text-sm text-muted-foreground">Review access is reserved for Brenda. You can update listings saved under your account.</p>}
+    <section className="space-y-3 rounded-lg border bg-card p-3">
+      <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Featured Reel</h2>{featuredActive && <span className="rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">Featured</span>}</div>
+      <p className="text-sm text-muted-foreground">Give your listings a Featured badge and priority placement on Reels for 30 days.</p>
+      {featuredActive && profile?.featured_reel_expires_at && <p className="text-sm">Active until {new Date(profile.featured_reel_expires_at).toLocaleString("en-KE")}</p>}
+      <Button className="w-full" onClick={() => payment.start("HOST_FEATURED_REEL")}>{featuredActive ? "Renew Featured Reel · KSh 1,000" : "Feature on Reels · KSh 1,000 / 30 days"}</Button>
+    </section>
     <section className="space-y-3"><h2 className="text-lg font-semibold">Availability</h2>{!data.listings.length && <p className="text-sm text-muted-foreground">No listings saved under this account yet.</p>}{data.listings.map((listing) => <ListingManager key={listing.id} listing={listing} admin={data.admin} refresh={refresh} />)}</section>
     {data.admin && <><section className="space-y-3 border-t pt-4"><h2 className="text-lg font-semibold">Renter reports</h2>{!data.reports.length && <p>No reports yet.</p>}{data.reports.map((report) => <ReportReview key={report.id} report={report} listing={data.listings.find((l) => l.id === report.listing_id)} refresh={refresh} />)}</section><section className="space-y-3 border-t pt-4"><h2 className="text-lg font-semibold">Refund requests</h2><p className="text-sm text-muted-foreground">Approval does not send money. Return the listing-access payment separately, then record its refund reference.</p>{!data.refunds.length && <p>No refund requests yet.</p>}{data.refunds.map((request) => <RefundReview key={request.id} request={request} listing={data.listings.find((l) => l.id === request.listing_id)} refresh={refresh} />)}</section></>}
+    <MpesaPaymentModal payment={payment} />
   </main>;
 }
 

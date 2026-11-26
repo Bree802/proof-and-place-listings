@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getPublicListings } from "@/lib/listings.functions";
-import { isFeaturedInReels } from "@/lib/reels";
+import { hasProfileReelBoost, isFeaturedInReels, prioritizeProfileReels } from "@/lib/reels";
 import { RenterSafetyNote } from "@/components/renter-safety-note";
+import { useAppwriteAccount } from "@/components/appwrite-account";
 
 const reelsQuery = queryOptions({ queryKey: ["listings"], staleTime: 0, queryFn: () => getPublicListings() });
 
@@ -23,7 +24,13 @@ export const Route = createFileRoute("/reels")({
 
 function Reels() {
   const { data } = useSuspenseQuery(reelsQuery);
-  const reels = data.filter((l) => isFeaturedInReels(l));
+  const { profile, userId } = useAppwriteAccount();
+  const isBoosted = (listing: (typeof data)[number]) => hasProfileReelBoost(listing, userId, profile);
+  const reels = prioritizeProfileReels(
+    data.filter((listing) => isFeaturedInReels(listing) || isBoosted(listing)),
+    userId,
+    profile,
+  );
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-3">
@@ -38,7 +45,10 @@ function Reels() {
             <li key={l.id} className="relative flex h-[75vh] snap-start flex-col overflow-hidden rounded-lg border bg-card">
               {l.video_path && <video src={`/api/public/proof/${l.id}`} controls playsInline loop muted preload="metadata" className="min-h-0 flex-1 bg-muted object-contain" aria-label={`Proof video for ${l.title}`} />}
               <div className="space-y-1 p-3 text-sm">
-                <p className="text-base font-semibold">{l.title}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-base font-semibold">{l.title}</p>
+                  {isBoosted(l) && <span className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">Featured</span>}
+                </div>
                 <p className="capitalize text-muted-foreground">{l.area} · {l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month</p>
                 <Link to="/listings" hash={`listing-${l.id}`} className="text-primary underline">View listing details</Link>
               </div>
