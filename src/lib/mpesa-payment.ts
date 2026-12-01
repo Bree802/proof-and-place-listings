@@ -1,5 +1,5 @@
 export const PAYMENT_POLL_INTERVAL_MS = 3_000;
-export const PAYMENT_POLL_TIMEOUT_MS = 45_000;
+export const PAYMENT_POLL_TIMEOUT_MS = 90_000;
 
 export const MPESA_PLANS = {
   TENANT_UNLOCK: {

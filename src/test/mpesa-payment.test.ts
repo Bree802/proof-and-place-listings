@@ -22,9 +22,9 @@ describe("M-Pesa plans", () => {
     expect(MPESA_PLANS.HOST_FEATURED_REEL.durationLabel).toBe("30 days");
   });
 
-  it("polls every three seconds for up to 45 seconds", () => {
+  it("polls every three seconds for up to 90 seconds", () => {
     expect(PAYMENT_POLL_INTERVAL_MS).toBe(3000);
-    expect(PAYMENT_POLL_TIMEOUT_MS).toBe(45000);
+    expect(PAYMENT_POLL_TIMEOUT_MS).toBe(90000);
   });
 });
 
