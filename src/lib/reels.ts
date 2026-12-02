@@ -17,6 +17,11 @@ export function isFeaturedInReels(listing: ReelCandidate, now: Date = new Date()
 
 export type ProfileReelCandidate = ReelCandidate & { owner_id: string | null };
 
+/** Full listing details in Reels are available only while tenant contact access is active. */
+export function canViewFullReelDetails(profile: PaymentProfile | null, now: Date = new Date()): boolean {
+  return hasActivePlan(profile, "TENANT_UNLOCK", now);
+}
+
 /** A host's Appwrite profile can boost only that host's own listings. */
 export function hasProfileReelBoost(
   listing: ProfileReelCandidate,

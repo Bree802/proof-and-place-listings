@@ -36,3 +36,5 @@
 - [x] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
 - [x] Describe the planned Frankfurt, Germany data location and Appwrite migration without claiming data has already moved.
 - [ ] Confirm the Frankfurt Appwrite database and video storage are ready, then plan and verify the listings, proof videos, and review-data migration; payment functions are connected separately, and listing data/video migration remains unverified.
+- [x] Keep the host KSh 1,000 Featured Reel payment button available during launch month.
+- [x] Show location and GPS proof in Reels to all renters; reveal full listing details and contacts only with an active tenant contact unlock.

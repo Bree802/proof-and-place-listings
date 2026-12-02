@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hasProfileReelBoost, isFeaturedInReels, prioritizeProfileReels } from "@/lib/reels";
+import {
+  canViewFullReelDetails,
+  hasProfileReelBoost,
+  isFeaturedInReels,
+  prioritizeProfileReels,
+} from "@/lib/reels";
 
 const base = {
   available_units: 2,
@@ -10,6 +15,16 @@ const base = {
 const now = new Date("2027-02-10T00:00:00Z");
 
 describe("reels featuring", () => {
+  it("shows full Reel details only while tenant contact unlock is active", () => {
+    expect(
+      canViewFullReelDetails({ contact_unlock_expires_at: "2027-02-20T00:00:00Z" }, now),
+    ).toBe(true);
+    expect(
+      canViewFullReelDetails({ contact_unlock_expires_at: now.toISOString() }, now),
+    ).toBe(false);
+    expect(canViewFullReelDetails(null, now)).toBe(false);
+  });
+
   it("features listings uploaded in the first month for free", () => {
     expect(isFeaturedInReels({ ...base, created_at: "2026-12-15T00:00:00Z" }, now)).toBe(true);
   });

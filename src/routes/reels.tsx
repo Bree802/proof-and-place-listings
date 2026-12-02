@@ -1,7 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getPublicListings } from "@/lib/listings.functions";
-import { hasProfileReelBoost, isFeaturedInReels, prioritizeProfileReels } from "@/lib/reels";
+import {
+  canViewFullReelDetails,
+  hasProfileReelBoost,
+  isFeaturedInReels,
+  prioritizeProfileReels,
+} from "@/lib/reels";
 import { RenterSafetyNote } from "@/components/renter-safety-note";
 import { useAppwriteAccount } from "@/components/appwrite-account-context";
 
@@ -37,6 +42,7 @@ export const Route = createFileRoute("/reels")({
 function Reels() {
   const { data } = useSuspenseQuery(reelsQuery);
   const { profile, userId } = useAppwriteAccount();
+  const canViewFullDetails = canViewFullReelDetails(profile);
   const isBoosted = (listing: (typeof data)[number]) =>
     hasProfileReelBoost(listing, userId, profile);
   const reels = prioritizeProfileReels(
@@ -83,8 +89,21 @@ function Reels() {
                   )}
                 </div>
                 <p className="capitalize text-muted-foreground">
-                  {l.area} · {l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month
+                  {l.area || "Location not provided"} · {l.type} · KSh {l.rent_ksh.toLocaleString("en-KE")} / month
                 </p>
+                {canViewFullDetails && <>
+                  <p>Deposit: {l.deposit_ksh === null ? "Not provided" : `KSh ${l.deposit_ksh.toLocaleString("en-KE")}`}</p>
+                  {l.amenities && <p><span className="font-medium">Amenities:</span> <span className="whitespace-pre-wrap">{l.amenities}</span></p>}
+                  <p>{l.available_units} units available</p>
+                  <p className="text-xs text-muted-foreground">Availability updated: {l.availability_updated_at ? new Date(l.availability_updated_at).toLocaleString("en-KE") : "Not confirmed"}</p>
+                  <p>Primary contact: <a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
+                  {l.secondary_phone && <p>Second contact: <a className="text-primary underline" href={`tel:${l.secondary_phone}`}>{l.secondary_phone}</a></p>}
+                  <p className="break-all text-xs text-muted-foreground">Listing reference: {l.id}</p>
+                </>}
+                <p className="font-mono text-xs text-muted-foreground">
+                  GPS proof: {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
+                </p>
+                {canViewFullDetails && <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>}
                 <Link to="/listings" hash={`listing-${l.id}`} className="text-primary underline">
                   View listing details
                 </Link>
