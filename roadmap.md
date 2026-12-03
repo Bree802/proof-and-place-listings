@@ -35,6 +35,6 @@
 - [ ] Deploy and verify function version `2026-11-26-native-https-v3` without a charge, then verify one KSh 50 M-Pesa prompt and profile unlock; v2 confirmed the failure was in node-appwrite while saving the payment record, before IntaSend, so both payment functions now use native Appwrite HTTPS requests.
 - [x] Add Terms of Use and Privacy Policy pages from Brenda's uploaded documents and link them from the site.
 - [x] Describe the planned Frankfurt, Germany data location and Appwrite migration without claiming data has already moved.
-- [ ] Confirm the Frankfurt Appwrite database and video storage are ready, then plan and verify the listings, proof videos, and review-data migration; payment functions are connected separately, and listing data/video migration remains unverified.
+- [ ] Verify the reported-ready Frankfurt Appwrite database and video storage, then safely migrate and verify listings, proof videos, and review data; payment functions are connected separately, and no listing data or videos have moved yet.
 - [x] Keep the host KSh 1,000 Featured Reel payment button available during launch month.
 - [x] Show location and GPS proof in Reels to all renters; reveal full listing details and contacts only with an active tenant contact unlock.

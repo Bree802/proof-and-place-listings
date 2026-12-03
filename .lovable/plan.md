@@ -6,10 +6,11 @@ Move Keja Direct's remaining listing, proof-video, reporting, and review data fr
 
 ## Work
 
-1. **Confirm readiness and inventory**
-   - Confirm the Frankfurt Appwrite database and file storage are ready.
+1. **Verify readiness and inventory**
+   - Brenda reports the Frankfurt Appwrite project is ready; verify its database and file storage are configured and reachable before moving data.
    - Inventory the current tables, stored files, identity sources, and every screen/function that still depends on Lovable Cloud.
    - Map listing owners and administrator permissions explicitly; do not infer ownership or grant the first Appwrite account administrator access.
+   - Confirm how existing site identities map to Appwrite accounts; keep current sign-in and payment access intact until that mapping is verified.
 
 2. **Prepare the destination**
    - Define Appwrite collections, indexes, document permissions, storage buckets, and server-side operations for listings, reports, refunds, and review decisions.
@@ -35,7 +36,7 @@ Move Keja Direct's remaining listing, proof-video, reporting, and review data fr
 
 ## Completion checks
 
-- Destination region is confirmed as Frankfurt, and copied records and files are accounted for.
+- Destination region is verified as Frankfurt, and copied records and files are accounted for.
 - Visibility, ownership, administrator review, renter privacy, and video access rules pass end-to-end checks.
 - Existing payment accounts and payment confirmations remain intact, with no duplicate payment attempt.
 - The live app reads and writes successfully against Appwrite before the old data is considered retired.
