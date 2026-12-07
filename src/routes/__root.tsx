@@ -5,18 +5,11 @@ import {
   createRootRouteWithContext,
   useRouter,
   HeadContent,
-  Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
-import { AccountContext, AccountNav } from "@/components/account-nav";
+import { AccountNav } from "@/components/account-nav";
 import { AppwriteAccountProvider } from "@/components/appwrite-account";
 import { Toaster } from "@/components/ui/sonner";
-
-import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -43,9 +36,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -66,12 +56,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Try again
           </button>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             Go home
-          </a>
+          </Link>
         </div>
       </div>
     </div>
@@ -85,67 +75,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Keja Direct" },
       { name: "description", content: "Rental listings with GPS-stamped proof videos" },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Keja Direct" },
       { property: "og:title", content: "Keja Direct" },
       { property: "og:description", content: "Rental listings with GPS-stamped proof videos" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-    ],
+    links: [{ rel: "icon", href: `${import.meta.env.BASE_URL}favicon.ico`, type: "image/x-icon" }],
   }),
-  shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const router = useRouter();
-  const [account, setAccount] = useState<{ user: User | null; ready: boolean }>({ user: null, ready: false });
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getUser().then(({ data }) => { if (active) setAccount({ user: data.user, ready: true }); });
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
-      if (active) setAccount({ user: session?.user ?? null, ready: true });
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-    });
-    return () => { active = false; subscription.subscription.unsubscribe(); };
-  }, [router, queryClient]);
-
   return (
     <QueryClientProvider client={queryClient}>
-      <AccountContext.Provider value={account}>
+      <HeadContent />
         <AppwriteAccountProvider>
-          <AccountNav />
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster />
+        <AccountNav />
+        <Outlet />
+        <Toaster />
         </AppwriteAccountProvider>
-      </AccountContext.Provider>
     </QueryClientProvider>
   );
 }

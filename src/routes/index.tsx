@@ -1,13 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { ID, Permission, Role } from "appwrite";
+import { appwriteStorage, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import fixWebmDuration from "fix-webm-duration";
 import { describeSaveError, type SaveStep } from "@/lib/save-error";
-import { useAccount } from "@/components/account-nav";
+import { useAppwriteAccount } from "@/components/appwrite-account-context";
 import { unitsSchema } from "@/lib/availability";
 import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, assessGps, addGpsSample, GPS_WARMUP_MS, type GpsAssessment, type GpsSample } from "@/lib/proof-recording";
+import { createListing } from "@/lib/listings.api";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,7 +69,7 @@ function collectGps(alive: () => boolean, progress: (m: string) => void): Promis
 }
 
 function AddListing() {
-  const { user } = useAccount();
+  const { userId } = useAppwriteAccount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const mountedRef = useRef(false);
@@ -333,7 +335,7 @@ function AddListing() {
     e.preventDefault();
     setMsg(null);
     if (!capture) return setMsg("Record a proof video with GPS before saving.");
-    if (!user) return setMsg("Sign in before saving so only you can update your listing.");
+    if (!userId) return setMsg("Sign in before saving so only you can update your listing.");
     if (!agreed) return setMsg("Tick the box agreeing to have your contacts hidden behind a paywall before saving.");
     const units = unitsSchema.safeParse(Number(form.units));
     if (!form.units.trim() || !units.success) return setMsg("Enter a whole number of available units, 0 or more.");
@@ -349,13 +351,22 @@ function AddListing() {
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
-    const path = `${user.id}/${crypto.randomUUID()}.${capture.ext}`;
-    const up = await supabase.storage.from("listing-photos").upload(path, capture.blob, { contentType: capture.type });
-    if (up.error) throw up.error;
+    const fileId = ID.unique();
+    const file = new File([capture.blob], `${fileId}.${capture.ext}`, { type: capture.type });
+    await appwriteStorage.createFile(
+      VIDEOS_BUCKET_ID,
+      fileId,
+      file,
+      [
+        Permission.read(Role.user(userId)),
+        Permission.update(Role.user(userId)),
+        Permission.delete(Role.user(userId)),
+      ],
+    );
     step = "insert into the database";
-    const { error } = await supabase.from("listings").insert({
+    await createListing({
       title: form.title.trim(),
-      owner_id: user.id,
+      owner_id: userId,
       available_units: units.data,
       area: form.area.trim(),
       type: form.type,
@@ -370,7 +381,6 @@ function AddListing() {
       accuracy_m: capture.acc,
       capture_code: capture.code,
     });
-    if (error) throw error;
     } catch (error) {
       setMsg(describeSaveError(error, step, capture.blob.size));
       return;

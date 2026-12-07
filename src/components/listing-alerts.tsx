@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Bell, CheckCheck, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { getAreaAlertListings } from "@/lib/listings.api";
+import type { Listing } from "@/lib/listings";
 import { ALERT_STORAGE_KEY, emptyPreferences, matchesWatch, normalizeArea, parsePreferences, type AlertPreferences } from "@/lib/listing-alerts";
 
-export function ListingAlerts({ onView }: { onView: (listing: Tables<"listings">) => void }) {
+export function ListingAlerts({ onView }: { onView: (listing: Listing) => void }) {
   const [preferences, setPreferences] = useState<AlertPreferences>(emptyPreferences);
   const [ready, setReady] = useState(false);
   const [area, setArea] = useState("");
@@ -30,17 +30,10 @@ export function ListingAlerts({ onView }: { onView: (listing: Tables<"listings">
     queryFn: async () => {
       const earliest = preferences.areas.map((watch) => watch.since).sort()[0];
       if (!earliest) return [];
-      const listings: Tables<"listings">[] = [];
-      for (let offset = 0; ; offset += 1000) {
-        const { data, error: fetchError } = await supabase.from("listings").select("*")
-          .gt("available_units", 0).eq("review_required", false).eq("verified_fake", false)
-          .eq("type", "house").in("area", preferences.areas.map((watch) => watch.area))
-          .gt("created_at", earliest).order("created_at", { ascending: false }).order("id")
-          .range(offset, offset + 999);
-        if (fetchError) throw fetchError;
-        listings.push(...data);
-        if (data.length < 1000) break;
-      }
+      const listings = await getAreaAlertListings(
+        preferences.areas.map((watch) => watch.area),
+        earliest,
+      );
       return listings.filter((listing) => matchesWatch(listing, preferences));
     },
   });

@@ -33,8 +33,6 @@ export function newPaymentProfile(userId: string, role: AppwriteUserRole) {
   return {
     user_id: userId,
     Role: role,
-    contact_unlock_expires_at: null,
-    featured_reel_expires_at: null,
   };
 }
 

@@ -28,6 +28,7 @@ export default async ({ req, res, log, error }) => {
     const databaseId = process.env.APPWRITE_DATABASE_ID;
     const profilesTableId = process.env.APPWRITE_PROFILES_ID || "6b00f6970007887a4506";
     const paymentsTableId = process.env.APPWRITE_PAYMENTS_ID || "payments";
+    const listingsTableId = process.env.APPWRITE_LISTINGS_ID || "listings";
 
     if (!databaseId || !process.env.APPWRITE_API_KEY) {
       error("Missing APPWRITE_DATABASE_ID or APPWRITE_API_KEY.");
@@ -80,6 +81,21 @@ export default async ({ req, res, log, error }) => {
             : { featured_reel_expires_at: newExpiry };
 
         await databases.updateDocument(databaseId, profilesTableId, profileDoc.$id, updateData);
+        if (paymentDoc.plan_type === "HOST_FEATURED_REEL") {
+          for (let offset = 0; ; offset += 100) {
+            const listings = await databases.listDocuments(databaseId, listingsTableId, [
+              { method: "equal", attribute: "owner_id", values: [paymentDoc.user_id] },
+              { method: "limit", values: [100] },
+              { method: "offset", values: [offset] },
+            ]);
+            for (const listing of listings.documents) {
+              await databases.updateDocument(databaseId, listingsTableId, listing.$id, {
+                featured_until: newExpiry,
+              });
+            }
+            if (listings.documents.length < 100) break;
+          }
+        }
         log(`Updated profile ${profileDoc.$id} for ${paymentDoc.plan_type} until ${newExpiry}`);
       }
     } else if (payload.state === "FAILED") {

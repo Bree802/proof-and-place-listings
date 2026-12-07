@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { Play, Video } from "lucide-react";
+import { appwriteStorage, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/client";
 import { Button } from "@/components/ui/button";
 
-export function ProofVideo({ id, path, title }: { id: string; path: string | null; title: string }) {
+export function ProofVideo({ path, title }: { path: string | null; title: string }) {
   const [started, setStarted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const source = path ? `/api/public/proof/${id}?retry=${attempt}` : null;
+  const source = path ? appwriteStorage.getFileView(VIDEOS_BUCKET_ID, path) : null;
+  const videoSource = source
+    ? (() => {
+        const url = new URL(source);
+        if (attempt) url.searchParams.set("retry", String(attempt));
+        return url.toString();
+      })()
+    : null;
 
-  if (!source || failed) {
+  if (!videoSource || failed) {
     return <div className="space-y-2 p-3 text-sm" role="alert">
       <p>Video is unavailable or could not play. Retry, or try an updated Safari or Chrome.</p>
       {path && <Button type="button" variant="outline" onClick={() => { setAttempt((value) => value + 1); setFailed(false); setStarted(true); }}>Retry video</Button>}
@@ -32,8 +40,8 @@ export function ProofVideo({ id, path, title }: { id: string; path: string | nul
   }
 
   return <video
-    key={source}
-    src={source}
+    key={videoSource}
+    src={videoSource}
     controls
     autoPlay
     playsInline

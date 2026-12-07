@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { createRefundRequest } from "@/lib/listings.api";
 import { refundRequestSchema } from "@/lib/refund-request";
 
 export function RefundRequestForm({ listingId }: { listingId: string }) {
@@ -25,8 +25,7 @@ export function RefundRequestForm({ listingId }: { listingId: string }) {
     }
     setSending(true);
     try {
-      const { error: saveError } = await supabase.from("refund_requests").insert(parsed.data);
-      if (saveError) throw saveError;
+      await createRefundRequest(parsed.data);
       setSent(true);
     } catch {
       setError("Your refund request could not be submitted. Please try again.");

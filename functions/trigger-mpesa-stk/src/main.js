@@ -55,6 +55,7 @@ export default async ({ req, res, log, error }) => {
     const apiRef = `SUB_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
     const databaseId = process.env.APPWRITE_DATABASE_ID;
     const paymentsTableId = process.env.APPWRITE_PAYMENTS_ID || "payments";
+    const profilesTableId = process.env.APPWRITE_PROFILES_ID || "6b00f6970007887a4506";
 
     if (!databaseId || !process.env.APPWRITE_API_KEY) {
       error("Missing APPWRITE_DATABASE_ID or APPWRITE_API_KEY.");
@@ -76,6 +77,18 @@ export default async ({ req, res, log, error }) => {
       projectId: process.env.APPWRITE_FUNCTION_PROJECT_ID,
       apiKey: process.env.APPWRITE_API_KEY,
     });
+    const profileList = await databases.listDocuments(databaseId, profilesTableId, [
+      { method: "equal", attribute: "user_id", values: [userId] },
+      { method: "limit", values: [1] },
+    ]);
+    const expectedRole = planType === "TENANT_UNLOCK" ? "tenant" : "host";
+    if (profileList.documents[0]?.Role !== expectedRole) {
+      return res.json(
+        { success: false, message: `A ${expectedRole} account is required for this payment plan.` },
+        403,
+      );
+    }
+
     step = "saving the payment record";
     const paymentDoc = await databases.createDocument(databaseId, paymentsTableId, {
       user_id: userId,

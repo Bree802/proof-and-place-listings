@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefundRequestForm } from "@/components/refund-request-form";
@@ -8,13 +7,13 @@ import { ListingAlerts } from "@/components/listing-alerts";
 import { ListingSearch } from "@/components/listing-search";
 import { ProofVideo } from "@/components/proof-video";
 import { RenterSafetyNote } from "@/components/renter-safety-note";
-import { getPublicListings } from "@/lib/listings.functions";
+import { createReport, getPublicListings } from "@/lib/listings.api";
 import { formatDistance, nearbyListings, type ActiveLocationSearch } from "@/lib/location-search";
 import { useAppwriteAccount } from "@/components/appwrite-account-context";
 import { useMpesaPayment } from "@/hooks/use-mpesa-payment";
 import { MpesaPaymentModal } from "@/components/mpesa-payment-modal";
 import { hasActivePlan } from "@/lib/mpesa-payment";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Listing } from "@/lib/listings";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -33,7 +32,7 @@ const REPORT_REASONS = [
 function ReportForm({ listingId }: { listingId: string }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState<string>(REPORT_REASONS[0].value);
+  const [reason, setReason] = useState<(typeof REPORT_REASONS)[number]["value"]>(REPORT_REASONS[0].value);
   const [details, setDetails] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   if (status === "sent") return <p className="pt-2 text-sm font-medium text-primary" role="status">Thank you — your report was sent.</p>;
@@ -41,8 +40,11 @@ function ReportForm({ listingId }: { listingId: string }) {
   const send = async () => {
     setStatus("sending");
     try {
-      const { error } = await supabase.from("reports").insert({ listing_id: listingId, reason, details: details.trim().slice(0, 500) || null });
-      if (error) throw error;
+      await createReport({
+        listing_id: listingId,
+        reason,
+        details: details.trim().slice(0, 500) || null,
+      });
       setStatus("sent");
       await Promise.all([client.invalidateQueries({ queryKey: ["listings"] }), client.invalidateQueries({ queryKey: ["area-alerts"] }), client.invalidateQueries({ queryKey: ["management"] })]);
     } catch { setStatus("error"); }
@@ -91,7 +93,7 @@ function Listings() {
   const [activeSearch, setActiveSearch] = useState<ActiveLocationSearch | null>(null);
   useEffect(() => { setAgreed(localStorage.getItem("keja-direct:terms-agreed:v1") === "yes"); }, []);
   const toggleAgreed = (value: boolean) => { setAgreed(value); localStorage.setItem("keja-direct:terms-agreed:v1", value ? "yes" : "no"); };
-  const visibleListings = useMemo<Array<{ listing: Tables<"listings">; distanceKm: number | null }>>(
+  const visibleListings = useMemo<Array<{ listing: Listing; distanceKm: number | null }>>(
     () => activeSearch
       ? nearbyListings(data, activeSearch.center, activeSearch.radiusKm)
       : data.map((listing) => ({ listing, distanceKm: null })),
@@ -125,7 +127,7 @@ function Listings() {
         <ul className="space-y-4">
           {visibleListings.map(({ listing: l, distanceKm: distance }) => (
             <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
-              <ProofVideo id={l.id} path={l.video_path} title={l.title} />
+              <ProofVideo path={l.video_path} title={l.title} />
               <div className="space-y-1 p-3 text-sm">
                 <p className="text-base font-semibold">{l.title}</p>
                 {l.area && <p className="capitalize text-muted-foreground">{l.area}</p>}

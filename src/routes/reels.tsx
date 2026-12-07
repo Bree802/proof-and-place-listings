@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { getPublicListings } from "@/lib/listings.functions";
+import { getPublicListings } from "@/lib/listings.api";
 import {
   canViewFullReelDetails,
   hasProfileReelBoost,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/reels";
 import { RenterSafetyNote } from "@/components/renter-safety-note";
 import { useAppwriteAccount } from "@/components/appwrite-account-context";
+import { appwriteStorage, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/client";
 
 const reelsQuery = queryOptions({
   queryKey: ["listings"],
@@ -69,7 +70,7 @@ function Reels() {
             >
               {l.video_path && (
                 <video
-                  src={`/api/public/proof/${l.id}`}
+                  src={appwriteStorage.getFileView(VIDEOS_BUCKET_ID, l.video_path)}
                   controls
                   playsInline
                   loop

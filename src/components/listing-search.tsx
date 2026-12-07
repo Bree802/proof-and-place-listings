@@ -1,6 +1,5 @@
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { searchLocationNames } from "@/lib/geocode.functions";
@@ -13,7 +12,6 @@ export function ListingSearch({ value, onChange }: {
   value: ActiveLocationSearch | null;
   onChange: (search: ActiveLocationSearch | null) => void;
 }) {
-  const geocode = useServerFn(searchLocationNames);
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
   const [busy, setBusy] = useState<"name" | "current" | null>(null);
@@ -33,7 +31,7 @@ export function ListingSearch({ value, onChange }: {
     setMessage(null);
     setPlaces([]);
     try {
-      const result = await geocode({ data: { query } });
+      const result = await searchLocationNames({ query });
       if (result.error) setMessage(result.error);
       else if (!result.places.length) setMessage("No matching place found. Check the spelling, add the town, or drop a pin on the map.");
       else setPlaces(result.places);

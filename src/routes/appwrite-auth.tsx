@@ -7,16 +7,16 @@ import type { AppwriteUserRole } from "@/lib/mpesa-payment";
 export const Route = createFileRoute("/appwrite-auth")({
   head: () => ({
     meta: [
-      { title: "Payment account sign-in — Keja Direct" },
+      { title: "Account sign-in — Keja Direct" },
       {
         name: "description",
         content:
-          "Create a permanent tenant or host account to pay for contact unlocks and Featured Reels on Keja Direct.",
+          "Create a permanent tenant or host account to manage listings and paid services on Keja Direct.",
       },
-      { property: "og:title", content: "Payment account sign-in — Keja Direct" },
+      { property: "og:title", content: "Account sign-in — Keja Direct" },
       {
         property: "og:description",
-        content: "Sign up with email and password for Keja Direct M-Pesa services.",
+        content: "Sign up with email and password for Keja Direct.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -70,15 +70,15 @@ function AppwriteAuth() {
     <main className="mx-auto max-w-md space-y-5 p-4 pb-12">
       <header className="space-y-1">
         <p className="text-sm font-bold text-primary">Keja Direct</p>
-        <h1 className="text-2xl font-bold">Payment account</h1>
+        <h1 className="text-2xl font-bold">Keja Direct account</h1>
         <p className="text-sm text-muted-foreground">
-          Use a permanent email and password account for M-Pesa contact unlocks and Featured Reels.
+          Use one permanent email and password account to manage listings and paid services.
         </p>
       </header>
 
       {!ready ? (
         <p className="text-sm text-muted-foreground" role="status">
-          Checking your payment account…
+          Checking your account…
         </p>
       ) : userId && profile ? (
         <section className="space-y-3 rounded-lg border bg-card p-4">

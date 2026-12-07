@@ -30,20 +30,22 @@ export const PRIVACY: LegalSection[] = [
   { heading: "", paragraphs: ["This Privacy Policy describes how our Rental Marketplace collects, uses, and discloses your personal data when you use our platform in compliance with the Kenya Data Protection Act, 2019."] },
   { heading: "1. Data controller details", paragraphs: ["For the purposes of the DPA, the Data Controller is: Keja Direct", "Email address: kejadirect@gmail.com", "Physical address: Meru, Kenya"] },
   { heading: "2. The data we collect", paragraphs: ["We collect and process the following categories of personal data:"], items: [
-    "Identity Data: Full name, national ID/passport number (for landlord/caretaker verification).",
-    "Contact Data: Email address and phone numbers.",
+    "Identity Data: Account name and email address.",
+    "Contact Data: Email address and host phone numbers.",
     "Location Data: Precise GPS coordinates on the website to facilitate local rental matches.",
-    "Financial Data: M-Pesa phone numbers and transaction histories processed through our secure payment gateways.",
-    "Usage Data: Pages visited, browser and device information, clicks, and error diagnostics as described in section 10. Lovable's visitor analytics does not keep IP addresses or identify visitors.",
+    "Financial Data: M-Pesa phone numbers and transaction histories processed through our payment provider.",
+    "Usage Data: Device-local terms acceptance, followed areas, alert settings, and read state. We do not add visitor analytics or analytics cookies.",
   ] },
   { heading: "3. Legal basis for processing", paragraphs: ["Under Section 30 of the Kenya DPA, we process your data under the following lawful bases:"], items: [
     "Performance of a Contract: To facilitate communication between renters and hosts.",
-    "Consent: For marketing communications and precise location tracking (which you can withdraw at any time).",
+    "Consent: For precise location tracking (which you can withdraw at any time).",
     "Legal Obligation: To comply with tax laws, fraud prevention rules, and statutory reporting requirements in Kenya.",
   ] },
-  { heading: "4. Third-party data sharing", paragraphs: ["We do not sell your personal data. We share host contacts only with renters on the platform."], items: [
-    "Payment Processors: Intasend securely processes platform fees.",
-    "Cloud Infrastructure: Our application database and uploaded videos currently use Lovable Cloud. We plan to migrate the database and video storage to Appwrite in Frankfurt, Germany. This migration has not yet been completed; Frankfurt is the intended data location, not a confirmed location for data currently stored on the platform.",
+  { heading: "4. Third-party data sharing", paragraphs: ["We do not sell your personal data. We share host contacts only with renters whose contact-unlock service is active."], items: [
+    "Payment Processors: IntaSend processes platform payments.",
+    "Cloud Infrastructure: Appwrite Cloud in Frankfurt, Germany stores application accounts, profiles, listing details, reports, refund requests, payment records, and uploaded proof videos.",
+    "Place search: If you search by a place name, that search text is sent to OpenStreetMap's Nominatim geocoding service. Your current GPS position is not sent by that search.",
+    "Static website hosting: GitHub Pages serves the app and may process request data under GitHub's privacy policy.",
   ] },
   { heading: "5. Data retention", paragraphs: ["We retain your personal data only for as long as your marketplace account remains active, or as long as necessary to fulfill the purposes outlined in this policy. Transaction records are held for a minimum of seven (7) years to comply with Kenyan financial and tax regulations."] },
   { heading: "6. Your data protection rights", paragraphs: ["Under the Kenya Data Protection Act, you have the right to:"], items: [
@@ -66,11 +68,11 @@ export const PRIVACY: LegalSection[] = [
     "Recover safely: Check the integrity of records and videos, restore from a verified clean backup where one is available and needed, and test sign-in, listing visibility, private reports, refund requests and video access before reopening affected services.",
     "Prevent recurrence: Review the cause and response, strengthen access controls and review provider logs for further suspicious activity. Document corrective actions and update this policy when practices change.",
   ], after: ["AI-assisted remediation: When Brenda requests assistance and grants the necessary access, our development agent can examine available logs and code, identify likely causes, propose and implement authorized fixes, and test that private data remains protected. The agent cannot continuously monitor the site, guarantee detection or recovery, independently isolate hosting without access, or notify regulators and affected people on its own. Brenda and the responsible team coordinate hosting-provider actions and send required notices.", "To report a suspected breach, email kejadirect@gmail.com. Do not include passwords, access tokens or unnecessary personal information."] },
-  { heading: "10. Visitor analytics and browser storage", paragraphs: ["On the published site, Lovable's visitor analytics records pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and clicks on buttons and links. Clicks are recorded for every visitor because this site has no analytics consent banner. Page visits, time on page, page speed and errors are also recorded for every visitor, without cookies and without identifying anyone.", "Lovable's visitor analytics uses no cookies, stores nothing on the visitor's device, does not keep IP addresses and does not identify visitors. Detailed analytics data is kept for 90 days and daily summaries for a year.", "Lovable collects this data for us. Lovable's privacy policy explains how it handles it."], links: [{ label: "Lovable's privacy policy", href: "https://lovable.dev/privacy" }], items: [
-    "Sign-in: Google or Lovable receives the information needed to authenticate you. Lovable Cloud stores your account and session information, and a sign-in session is saved in browser storage so you stay signed in.",
+  { heading: "10. Browser storage and permissions", items: [
+    "Sign-in: Appwrite authenticates email-and-password accounts. A session is kept in browser storage so you stay signed in.",
     "Device-local choices: This site saves your terms acceptance, followed areas, alert settings and which alerts you have read in your browser. These choices remain on this device until changed or cleared; they are not an email or phone notification subscription.",
-    "Camera and location: With your permission, the browser accesses your live camera and precise GPS location to make stamped proof videos. Saved videos, coordinates, accuracy, listing details and host contact details are sent to Lovable Cloud. Videos and location stamps are shown with publicly visible listings; reports and refund requests are kept for authorized review.",
-    "Error reporting: Site errors and associated diagnostic context are sent to Lovable to help investigate failures. This site does not currently send additional custom analytics events.",
-    "Payments: Payment collection is paused while Intasend approval is pending. Intasend is the intended payment provider, not a currently connected checkout. Payment references submitted in refund requests are stored in Lovable Cloud for review.",
+    "Camera and location: With your permission, the browser accesses your live camera and precise GPS location to make stamped proof videos. Saved videos, coordinates, accuracy, listing details and host contact details are sent to Appwrite Cloud. A proof video is readable through Appwrite Storage only while its listing is public; reports and refund requests are private and available to authorized review code.",
+    "Payments: IntaSend processes payment requests. A payment is confirmed by the server-side callback before the corresponding profile access expiry or listing feature expiry is updated. Refund intake does not approve or send money; an administrator must confirm eligibility and record the actual payment reference after returning funds separately.",
+    "Error diagnostics: Application errors are written to the browser console; this site does not send custom error reports to an analytics provider.",
   ] },
 ];
