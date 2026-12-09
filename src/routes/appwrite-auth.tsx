@@ -273,9 +273,11 @@ function AppwriteAuth() {
                 setMode("sign-up");
                 setError("");
                 setNotice("");
-                         Create account
-            </Button>
-          </div>
+              }}
+         >
+           Create account
+         </Button>
+       </div>
           <form
             className="space-y-4"
             onSubmit={(event) => {
@@ -374,4 +376,3 @@ function AppwriteAuth() {
     </main>
   );
 }
-   }}
