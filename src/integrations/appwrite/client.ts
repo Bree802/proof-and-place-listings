@@ -22,7 +22,8 @@ export const USER_ROLES_COLLECTION_ID =
   import.meta.env["VITE_APPWRITE_USER_ROLES_COLLECTION_ID"] || "user_roles";
 export const VIDEOS_BUCKET_ID = import.meta.env["VITE_APPWRITE_VIDEOS_BUCKET_ID"] || "videos";
 export const LISTING_API_FUNCTION_ID =
-  import.meta.env["VITE_APPWRITE_LISTING_API_FUNCTION_ID"] || "listing-api";
+  
+  import.meta.env["VITE_APPWRITE_LISTING_API_FUNCTION_ID"] || "trigger_mpesa_stk";
 export const TRIGGER_MPESA_FUNCTION_ID =
   import.meta.env["VITE_APPWRITE_MPESA_FUNCTION_ID"] || "trigger_mpesa_stk";
 
