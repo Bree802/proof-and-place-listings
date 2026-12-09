@@ -109,7 +109,7 @@ function Listings() {
         <input type="checkbox" checked={agreed} onChange={(e) => toggleAgreed(e.target.checked)} className="mt-1" />
         <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link></span>
       </label>
-      {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings
+      {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings.</p> : <>
         <ListingSearch value={activeSearch} onChange={setActiveSearch} />
         <ListingAlerts onView={async (listing) => {
           setActiveSearch(null);
