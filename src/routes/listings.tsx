@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RefundRequestForm } from "@/components/refund-request-form";
 import { ListingAlerts } from "@/components/listing-alerts";
 import { ListingSearch } from "@/components/listing-search";
 import { ProofVideo } from "@/components/proof-video";
@@ -110,8 +109,7 @@ function Listings() {
         <input type="checkbox" checked={agreed} onChange={(e) => toggleAgreed(e.target.checked)} className="mt-1" />
         <span>I agree to the <Link to="/terms" className="text-primary underline">terms and conditions</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link></span>
       </label>
-      {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings.</p> : <>
-        <Button asChild variant="link" className="mb-3 px-0"><Link to="/refunds">Request refund for a removed listing</Link></Button>
+      {!agreed ? <p className="text-muted-foreground">Tick the box above to view listings
         <ListingSearch value={activeSearch} onChange={setActiveSearch} />
         <ListingAlerts onView={async (listing) => {
           setActiveSearch(null);
@@ -152,7 +150,7 @@ function Listings() {
                 </p>
                 <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
                 <ReportForm listingId={l.id} />
-                <RefundRequestForm listingId={l.id} />
+                 
               </div>
             </li>
           ))}
