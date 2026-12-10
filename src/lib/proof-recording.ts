@@ -1,5 +1,5 @@
 export const MAX_ACCURACY = 50;
-export const CLIP_OPTIONS =;
+export const CLIP_OPTIONS = [10,30,60];
 export const CLIP_DEFAULT = 60;
 export const MAX_CLIP_BYTES = 30 * 1024 * 1024;
 
