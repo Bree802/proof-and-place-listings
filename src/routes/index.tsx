@@ -401,7 +401,7 @@ function AddListing() {
       </header>
 
       <form onSubmit={submit} className="space-y-4">
-        {!userId && <Button asChild variant="outline"><Link to="/auth">Sign in to save a listing</Link></Button>}
+        {!userId && <Button asChild variant="outline"><Link to="/appwrite_auth">Sign in to save a listing</Link></Button>}
         <label className="block">
           <span className="text-sm font-medium">Title</span>
           <input className="field" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="2-bedroom, Kilimani" />
