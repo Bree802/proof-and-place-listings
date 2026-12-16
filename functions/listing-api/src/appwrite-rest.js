@@ -54,8 +54,9 @@ function call(config, method, path, { body, queries } = {}) {
           const status = incoming.statusCode || 0;
           if (status < 200 || status >= 300) {
             const failure = new Error(
-              `Appwrite request failed (${status}): ${data?.message || text || "Unknown error"}`,
-            );
+  `Appwrite request failed (${status}) on ${method} ${url.pathname}: ${data?.message || text || "Unknown error"}`,
+);
+            
             failure.code = status;
             reject(failure);
             return;
