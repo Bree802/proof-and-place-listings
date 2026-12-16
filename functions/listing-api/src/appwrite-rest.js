@@ -108,7 +108,7 @@ export function createAppwriteRest(config) {
       return call(config, "GET", filePath(bucketId, fileId));
     },
     updateFilePermissions(bucketId, fileId, permissions) {
-      return call(config, "PATCH", filePath(bucketId, fileId), {
+      return call(config, "PUT", filePath(bucketId, fileId), {
         body: { permissions },
       });
     },
