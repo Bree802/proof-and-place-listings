@@ -52,11 +52,12 @@ function call(config, method, path, { body, queries } = {}) {
             // The status and text below preserve non-JSON provider diagnostics.
           }
           const status = incoming.statusCode || 0;
-          if (status < 200 || status >= 300) {
+                    if (status < 200 || status >= 300) {
             const failure = new Error(
-              `Appwrite request failed (${status}): ${data?.message || text || "Unknown error"}`,
+              `Appwrite request failed (${status}) on ${method} ${url.pathname}: ${data?.message || text || "Unknown error"}`,
             );
             failure.code = status;
+                      
             reject(failure);
             return;
           }
