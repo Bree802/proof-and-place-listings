@@ -71,10 +71,11 @@ async function handleMpesaStk({ req, res, log, error }) {
     }
 
     const databases = createAppwriteRest({
-      endpoint: process.env.APPWRITE_FUNCTION_API_ENDPOINT,
-      projectId: process.env.APPWRITE_FUNCTION_PROJECT_ID,
-      apiKey: process.env.APPWRITE_API_KEY,
-    });
+  endpoint: process.env.APPWRITE_ENDPOINT || process.env.APPWRITE_FUNCTION_API_ENDPOINT,
+  projectId: process.env.APPWRITE_PROJECT_ID || process.env.APPWRITE_FUNCTION_PROJECT_ID,
+  apiKey: process.env.APPWRITE_API_KEY,
+});
+    
     const profileList = await databases.listDocuments(databaseId, profilesTableId, [
       { method: "equal", attribute: "user_id", values: [userId] },
       { method: "limit", values: [1] },
@@ -661,10 +662,11 @@ export default async ({ req, res,log,error }) => {
       throw new Error("Missing APPWRITE_DATABASE_ID or APPWRITE_API_KEY.");
     }
     const databases = createAppwriteRest({
-      endpoint: process.env.APPWRITE_FUNCTION_API_ENDPOINT,
-      projectId: process.env.APPWRITE_FUNCTION_PROJECT_ID,
-      apiKey: process.env.APPWRITE_API_KEY,
-    });
+  endpoint: process.env.APPWRITE_ENDPOINT || process.env.APPWRITE_FUNCTION_API_ENDPOINT,
+  projectId: process.env.APPWRITE_PROJECT_ID || process.env.APPWRITE_FUNCTION_PROJECT_ID,
+  apiKey: process.env.APPWRITE_API_KEY,
+});
+
     const userId = userIdFrom(req);
 
     let data;
