@@ -20,7 +20,7 @@ export function createRecorder(stream: MediaStream) {
   for (const mimeType of types) {
     if (mimeType && !MediaRecorder.isTypeSupported(mimeType)) continue;
     try {
-      return new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: 3_500_000 });
+      return new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: 1_250_000 });
     } catch { /* Some phones advertise a codec but cannot initialize it. */ }
   }
   throw new Error("No supported video recorder");
