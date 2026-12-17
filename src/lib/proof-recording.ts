@@ -8,15 +8,17 @@ export function validGPS(lat: number, lng: number, accuracy: number) {
 }
 
 export function recordingDimensions(width: number, height: number) {
-  return height > width ? { width: 720, height: 1280 } : { width: 1280, height: 720 };
+  return height > width ? { width: 540, height: 960 } : { width: 960, height: 540 };
 }
+
 
 export function remainingSeconds(start: number, now: number, duration: number) {
   return Math.max(0, Math.ceil(duration - (now - start) / 1000));
 }
 
 export function createRecorder(stream: MediaStream) {
-  const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm", ""];
+    const types = ["video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm", "video/mp4;codecs=avc1", "video/mp4", ""];
+  
   for (const mimeType of types) {
     if (mimeType && !MediaRecorder.isTypeSupported(mimeType)) continue;
     try {
