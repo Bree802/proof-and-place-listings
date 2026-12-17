@@ -352,26 +352,61 @@ function AddListing() {
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
-            const fileId = ID.unique();
-    const file = new File([capture.blob], `${fileId}.${capture.ext}`, { type: capture.type });
-    const formData = new FormData();
-    formData.append("fileId", fileId);
-    formData.append("file", file);
-    [
+                const fileId = ID.unique();
+    const fileName = `${fileId}.${capture.ext}`;
+    const permissions = [
       Permission.read(Role.user(userId)),
       Permission.update(Role.user(userId)),
       Permission.delete(Role.user(userId)),
-    ].forEach((perm) => formData.append("permissions[]", perm));
+    ];
+    const CHUNK_SIZE = 2 * 1024 * 1024;
+    const totalSize = capture.blob.size;
+    let uploadedFileId = fileId;
 
-    const uploadRes = await fetch(
-      `${APPWRITE_ENDPOINT}/storage/buckets/${VIDEOS_BUCKET_ID}/files`,
-      {
-        method: "POST",
-        headers: { "X-Appwrite-Project": APPWRITE_PROJECT_ID },
-        credentials: "include",
-        body: formData,
-      },
-    );
+    for (let offset = 0; offset < totalSize; offset += CHUNK_SIZE) {
+      const end = Math.min(offset + CHUNK_SIZE, totalSize);
+      const chunk = capture.blob.slice(offset, end, capture.type);
+
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const formData = new FormData();
+          formData.append("fileId", uploadedFileId);
+          formData.append("file", chunk, fileName);
+          if (offset === 0) {
+            permissions.forEach((perm) => formData.append("permissions[]", perm));
+          }
+
+          const headers: Record<string, string> = {
+            "X-Appwrite-Project": APPWRITE_PROJECT_ID,
+          };
+          if (totalSize > CHUNK_SIZE) {
+            headers["Content-Range"] = `bytes ${offset}-${end - 1}/${totalSize}`;
+            if (offset > 0) headers["x-appwrite-id"] = uploadedFileId;
+          }
+
+          const uploadRes = await fetch(
+            `${APPWRITE_ENDPOINT}/storage/buckets/${VIDEOS_BUCKET_ID}/files`,
+            {
+              method: "POST",
+              headers,
+              credentials: "include",
+              body: formData,
+            },
+          );
+          if (!uploadRes.ok) {
+            const errData = await uploadRes.json().catch(() => null);
+            throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
+          }
+          const result = await uploadRes.json();
+          if (result?.id) uploadedFileId = result.id;
+          break;
+        } catch (uploadError) {
+          if (attempt >= 3) throw uploadError;
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+      }
+    }
+
     if (!uploadRes.ok) {
       const errData = await uploadRes.json().catch(() => null);
       throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
