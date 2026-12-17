@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ID, Permission, Role } from "appwrite";
-import { appwriteStorage, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/client";
+import { APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/client";
+
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import fixWebmDuration from "fix-webm-duration";
@@ -351,22 +352,31 @@ function AddListing() {
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
-        const fileId = ID.unique();
+            const fileId = ID.unique();
     const file = new File([capture.blob], `${fileId}.${capture.ext}`, { type: capture.type });
-    const permissions = [
+    const formData = new FormData();
+    formData.append("fileId", fileId);
+    formData.append("file", file);
+    [
       Permission.read(Role.user(userId)),
       Permission.update(Role.user(userId)),
       Permission.delete(Role.user(userId)),
-    ];
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await appwriteStorage.createFile(VIDEOS_BUCKET_ID, fileId, file, permissions);
-        break;
-      } catch (uploadError) {
-        if (attempt >= 3) throw uploadError;
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
+    ].forEach((perm) => formData.append("permissions[]", perm));
+
+    const uploadRes = await fetch(
+      `${APPWRITE_ENDPOINT}/storage/buckets/${VIDEOS_BUCKET_ID}/files`,
+      {
+        method: "POST",
+        headers: { "X-Appwrite-Project": APPWRITE_PROJECT_ID },
+        credentials: "include",
+        body: formData,
+      },
+    );
+    if (!uploadRes.ok) {
+      const errData = await uploadRes.json().catch(() => null);
+      throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
     }
+      
       
     step = "insert into the database";
     await createListing({
