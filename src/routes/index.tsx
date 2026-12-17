@@ -351,18 +351,23 @@ function AddListing() {
     setBusy("save");
     let step: SaveStep = "upload to storage";
     try {
-    const fileId = ID.unique();
+        const fileId = ID.unique();
     const file = new File([capture.blob], `${fileId}.${capture.ext}`, { type: capture.type });
-    await appwriteStorage.createFile(
-      VIDEOS_BUCKET_ID,
-      fileId,
-      file,
-      [
-        Permission.read(Role.user(userId)),
-        Permission.update(Role.user(userId)),
-        Permission.delete(Role.user(userId)),
-      ],
-    );
+    const permissions = [
+      Permission.read(Role.user(userId)),
+      Permission.update(Role.user(userId)),
+      Permission.delete(Role.user(userId)),
+    ];
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await appwriteStorage.createFile(VIDEOS_BUCKET_ID, fileId, file, permissions);
+        break;
+      } catch (uploadError) {
+        if (attempt >= 3) throw uploadError;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
+      
     step = "insert into the database";
     await createListing({
       title: form.title.trim(),
