@@ -7,7 +7,8 @@ export function ProofVideo({ path, title }: { path: string | null; title: string
   const [started, setStarted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const source = path ? appwriteStorage.getFileView(VIDEOS_BUCKET_ID, path) : null;
+  const source = path ? appwriteStorage.getFileDownload(VIDEOS_BUCKET_ID, path) : null;
+  
   const videoSource = source
     ? (() => {
         const url = new URL(source);
@@ -45,7 +46,8 @@ export function ProofVideo({ path, title }: { path: string | null; title: string
     controls
     autoPlay
     playsInline
-    preload="metadata"
+    preload="auto"
+          
     onError={() => setFailed(true)}
     className="aspect-video w-full bg-muted object-contain"
     aria-label={`Proof video for ${title}`}
