@@ -330,9 +330,11 @@ function AddListing() {
     startCamera();
   };
 
-  const [agreed, setAgreed] = useState(false);
+    const [agreed, setAgreed] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  
 
-  const submit = async (e: React.FormEvent) => {
+    const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
     if (!capture) return setMsg("Record a proof video with GPS before saving.");
@@ -349,68 +351,112 @@ function AddListing() {
     if (!/^\+?[0-9]{9,14}$/.test(form.phone.replace(/\s/g, ""))) return setMsg("Enter a valid primary contact, e.g. 0712345678.");
     const secondaryPhone = form.phone2.replace(/\s/g, "");
     if (secondaryPhone && !/^\+?[0-9]{9,14}$/.test(secondaryPhone)) return setMsg("Enter a valid second contact, or leave it empty.");
+
     setBusy("save");
+    setUploadPct(0);
     let step: SaveStep = "upload to storage";
+
     try {
-                const fileId = ID.unique();
-    const fileName = `${fileId}.${capture.ext}`;
-    const permissions = [
-      Permission.read(Role.user(userId)),
-      Permission.update(Role.user(userId)),
-      Permission.delete(Role.user(userId)),
-    ];
-    const CHUNK_SIZE = 2 * 1024 * 1024;
-    const totalSize = capture.blob.size;
-    let uploadedFileId = fileId;
+      const fileId = ID.unique();
+      const fileName = `${fileId}.${capture.ext}`;
+      const permissions = [
+        Permission.read(Role.user(userId)),
+        Permission.update(Role.user(userId)),
+        Permission.delete(Role.user(userId)),
+      ];
+      const CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB chunks for 4G stability
+      const totalSize = capture.blob.size;
+      let uploadedFileId = fileId;
 
-    for (let offset = 0; offset < totalSize; offset += CHUNK_SIZE) {
-      const end = Math.min(offset + CHUNK_SIZE, totalSize);
-      const chunk = capture.blob.slice(offset, end, capture.type);
+      for (let offset = 0; offset < totalSize; offset += CHUNK_SIZE) {
+        const end = Math.min(offset + CHUNK_SIZE, totalSize);
+        const chunk = capture.blob.slice(offset, end, capture.type);
 
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const formData = new FormData();
-          formData.append("fileId", uploadedFileId);
-          formData.append("file", chunk, fileName);
-          if (offset === 0) {
-            permissions.forEach((perm) => formData.append("permissions[]", perm));
+        for (let attempt = 1; ; attempt++) {
+          try {
+            const formData = new FormData();
+            formData.append("fileId", uploadedFileId);
+            formData.append("file", chunk, fileName);
+            if (offset === 0) {
+              permissions.forEach((perm) => formData.append("permissions[]", perm));
+            }
+
+            const headers: Record<string, string> = {
+              "X-Appwrite-Project": APPWRITE_PROJECT_ID,
+            };
+
+            // Pass localStorage session fallback for custom domain (kejadirect.store)
+            const cookieFallback = localStorage.getItem("cookieFallback");
+            if (cookieFallback) {
+              headers["X-Fallback-Cookies"] = cookieFallback;
+            }
+
+            if (totalSize > CHUNK_SIZE) {
+              headers["Content-Range"] = `bytes ${offset}-${end - 1}/${totalSize}`;
+              if (offset > 0) headers["x-appwrite-id"] = uploadedFileId;
+            }
+
+            const uploadRes = await fetch(
+              `${APPWRITE_ENDPOINT}/storage/buckets/${VIDEOS_BUCKET_ID}/files`,
+              {
+                method: "POST",
+                headers,
+                credentials: "include",
+                body: formData,
+              },
+            );
+
+            if (!uploadRes.ok) {
+              const errData = await uploadRes.json().catch(() => null);
+              throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
+            }
+
+            const result = await uploadRes.json();
+            if (result?.$id || result?.id) {
+              uploadedFileId = result.$id || result.id;
+            }
+
+            setUploadPct(Math.round((end / totalSize) * 100));
+            break;
+          } catch (uploadError) {
+            if (attempt >= 3) throw uploadError;
+            await new Promise((resolve) => setTimeout(resolve, 1500));
           }
-
-          const headers: Record<string, string> = {
-            "X-Appwrite-Project": APPWRITE_PROJECT_ID,
-          };
-          if (totalSize > CHUNK_SIZE) {
-            headers["Content-Range"] = `bytes ${offset}-${end - 1}/${totalSize}`;
-            if (offset > 0) headers["x-appwrite-id"] = uploadedFileId;
-          }
-
-          const uploadRes = await fetch(
-            `${APPWRITE_ENDPOINT}/storage/buckets/${VIDEOS_BUCKET_ID}/files`,
-            {
-              method: "POST",
-              headers,
-              credentials: "include",
-              body: formData,
-            },
-          );
-          if (!uploadRes.ok) {
-            const errData = await uploadRes.json().catch(() => null);
-            throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
-          }
-          const result = await uploadRes.json();
-          if (result?.id) uploadedFileId = result.id;
-          break;
-        } catch (uploadError) {
-          if (attempt >= 3) throw uploadError;
-          await new Promise((resolve) => setTimeout(resolve, 1200));
         }
       }
+
+      step = "insert into the database";
+      await createListing({
+        title: form.title.trim(),
+        owner_id: userId,
+        available_units: units.data,
+        area: form.area.trim(),
+        type: form.type,
+        rent_ksh: Math.round(rent),
+        deposit_ksh: Math.round(deposit),
+        amenities: form.amenities.trim(),
+        phone: form.phone.replace(/\s/g, ""),
+        secondary_phone: secondaryPhone || null,
+        video_path: uploadedFileId,
+        latitude: capture.lat,
+        longitude: capture.lng,
+        accuracy_m: capture.acc,
+        capture_code: capture.code,
+      });
+    } catch (error) {
+      setMsg(describeSaveError(error, step, capture.blob.size));
+      return;
+    } finally {
+      setBusy(null);
+      setUploadPct(0);
     }
 
-    if (!uploadRes.ok) {
-      const errData = await uploadRes.json().catch(() => null);
-      throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
-    }
+    await queryClient.invalidateQueries({ queryKey: ["listings"] });
+    await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
+    await queryClient.invalidateQueries({ queryKey: ["management"] });
+    navigate({ to: "/manage" });
+  };
+
       
       
     step = "insert into the database";
@@ -549,9 +595,10 @@ function AddListing() {
 
         {msg && <p role="alert" className="whitespace-pre-wrap break-words rounded-md bg-destructive/10 p-3 text-sm text-destructive">{msg}</p>}
 
-        <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture || !agreed}>
-          {busy === "save" ? "Saving…" : "Save listing"}
+                <Button type="submit" className="btn-primary w-full" disabled={!!busy || !capture || !agreed}>
+          {busy === "save" ? (uploadPct < 100 ? `Uploading video… ${uploadPct}%` : "Saving listing…") : "Save listing"}
         </Button>
+        
       </form>
     </main>
   );
