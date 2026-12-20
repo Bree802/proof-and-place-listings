@@ -423,7 +423,7 @@ function AddListing() {
             await new Promise((resolve) => setTimeout(resolve, 1500));
           }
         }
-      }
+      
 
       step = "insert into the database";
       await createListing({
