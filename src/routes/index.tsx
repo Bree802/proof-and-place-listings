@@ -458,8 +458,7 @@ function AddListing() {
   };
 
   return (
-
-    } finally {
+ } finally {
       setBusy(null);
       setUploadPct(0);
     }
