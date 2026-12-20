@@ -406,7 +406,7 @@ function AddListing() {
               },
             );
 
-            if (!uploadRes.ok) {
+                        if (!uploadRes.ok) {
               const errData = await uploadRes.json().catch(() => null);
               throw new Error(errData?.message || `Storage upload failed (${uploadRes.status})`);
             }
@@ -423,7 +423,7 @@ function AddListing() {
             await new Promise((resolve) => setTimeout(resolve, 1500));
           }
         }
-      
+      }
 
       step = "insert into the database";
       await createListing({
@@ -446,6 +446,19 @@ function AddListing() {
     } catch (error) {
       setMsg(describeSaveError(error, step, capture.blob.size));
       return;
+    } finally {
+      setBusy(null);
+      setUploadPct(0);
+    }
+
+    await queryClient.invalidateQueries({ queryKey: ["listings"] });
+    await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
+    await queryClient.invalidateQueries({ queryKey: ["management"] });
+    navigate({ to: "/manage" });
+  };
+
+  return (
+
     } finally {
       setBusy(null);
       setUploadPct(0);
