@@ -457,49 +457,6 @@ function AddListing() {
     navigate({ to: "/manage" });
   };
 
-  return (
- } finally {
-      setBusy(null);
-      setUploadPct(0);
-    }
-
-    await queryClient.invalidateQueries({ queryKey: ["listings"] });
-    await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
-    await queryClient.invalidateQueries({ queryKey: ["management"] });
-    navigate({ to: "/manage" });
-  };
-
-      
-      
-    step = "insert into the database";
-    await createListing({
-      title: form.title.trim(),
-      owner_id: userId,
-      available_units: units.data,
-      area: form.area.trim(),
-      type: form.type,
-      rent_ksh: Math.round(rent),
-      deposit_ksh: Math.round(deposit),
-      amenities: form.amenities.trim(),
-      phone: form.phone.replace(/\s/g, ""),
-      secondary_phone: secondaryPhone || null,
-      video_path: fileId,
-      latitude: capture.lat,
-      longitude: capture.lng,
-      accuracy_m: capture.acc,
-      capture_code: capture.code,
-    });
-    } catch (error) {
-      setMsg(describeSaveError(error, step, capture.blob.size));
-      return;
-    } finally {
-      setBusy(null);
-    }
-    await queryClient.invalidateQueries({ queryKey: ["listings"] });
-    await queryClient.invalidateQueries({ queryKey: ["area-alerts"] });
-    await queryClient.invalidateQueries({ queryKey: ["management"] });
-    navigate({ to: "/manage" });
-  };
 
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
