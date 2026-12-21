@@ -2,8 +2,7 @@ import { Account, Client, Databases, Functions, Query, Storage, type Models } fr
 import type { PaymentProfile } from "@/lib/mpesa-payment";
 
 export const APPWRITE_ENDPOINT =
-  import.meta.env["VITE_APPWRITE_ENDPOINT"] || "https://kejadirect.store";
-
+  import.meta.env["VITE_APPWRITE_ENDPOINT"] || "https://api.kejadirect.store/v1";
 
 export const APPWRITE_PROJECT_ID =
   import.meta.env["VITE_APPWRITE_PROJECT_ID"] || "6b00eefc001109ecc0ca";
