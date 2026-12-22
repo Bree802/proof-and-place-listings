@@ -364,7 +364,7 @@ function AddListing() {
         Permission.update(Role.user(userId)),
         Permission.delete(Role.user(userId)),
       ];
-      const CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB chunks for 4G stability
+      const CHUNK_SIZE = 5 * 1024 * 1024; // 2 MB chunks for 4G stability
       const totalSize = capture.blob.size;
       let uploadedFileId = fileId;
 
