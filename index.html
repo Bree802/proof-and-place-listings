@@ -4,22 +4,67 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#006666" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=2" />
-    <link rel="shortcut icon" href="/favicon.png?v=2" />
-    <link rel="apple-touch-icon" href="/favicon.png?v=2" />
-    <title>Keja Direct</title>
-        <script>
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=3" />
+    <link rel="shortcut icon" href="/favicon.png?v=3" />
+    <link rel="apple-touch-icon" href="/favicon.png?v=3" />
+
+    <!-- Primary SEO Tags (For Google Search) -->
+    <title>Keja Direct | GPS-Verified Rental Videos & Zero Agent Fees in Kenya</title>
+    <meta name="title" content="Keja Direct | GPS-Verified Rental Videos & Zero Agent Fees in Kenya" />
+    <meta name="description" content="Watch GPS-stamped video tours of verified rentals in Nairobi, Machakos, Kiambu, Kajiado & Kakamega. Zero agent or booking fees for tenants, and 100% free listing spaces for hosts." />
+
+    <!-- Open Graph / WhatsApp / Facebook Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kejadirect.store" />
+    <meta property="og:title" content="Keja Direct | GPS-Verified Rental Videos & Zero Agent Fees" />
+    <meta property="og:description" content="Tour verified houses via GPS-stamped videos across Nairobi, Machakos, Kiambu, Kajiado & Kakamega. Zero agent/booking fees & 100% free listings for hosts!" />
+    <meta property="og:image" content="https://kejadirect.store" />
+
+    <!-- Twitter / X Preview Card -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://kejadirect.store" />
+    <meta property="twitter:title" content="Keja Direct | GPS-Verified Rental Videos & Zero Agent Fees" />
+    <meta property="twitter:description" content="Tour verified houses via GPS-stamped videos across Nairobi, Machakos, Kiambu, Kajiado & Kakamega. Zero agent/booking fees & 100% free listings for hosts!" />
+    <meta property="twitter:image" content="https://kejadirect.store" />
+
+    <!-- Structured Data (JSON-LD for Google Rich Results) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Keja Direct",
+        "url": "https://kejadirect.store",
+        "description": "Kenyan rental marketplace featuring GPS-stamped video tours, 100% free listing spaces for hosts, and zero agent or booking fees across Nairobi, Machakos, Kiambu, Kajiado, and Kakamega.",
+        "areaServed": [
+          { "@type": "AdministrativeArea", "name": "Nairobi" },
+          { "@type": "AdministrativeArea", "name": "Machakos" },
+          { "@type": "AdministrativeArea", "name": "Kiambu" },
+          { "@type": "AdministrativeArea", "name": "Kajiado" },
+          { "@type": "AdministrativeArea", "name": "Kakamega" }
+        ]
+      }
+    </script>
+
+    <!-- Original URL-Cleaning Script -->
+    <script>
       (function () {
         var cleanPath = window.location.pathname.replace(/[.,!?;:)\]]+$/, "") || "/";
         if (cleanPath !== window.location.pathname) {
           window.location.replace(cleanPath + window.location.search + window.location.hash);
         }
       })();
-        </script>
-    
+    </script>
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- Fallback Content for Non-JavaScript Crawlers -->
+    <noscript>
+      <h1>Keja Direct - GPS-Stamped Rental Video Tours & Free Host Listings in Kenya</h1>
+      <p>Find verified houses, apartments, and commercial spaces directly from landlords with zero agent fees and zero booking fees. Currently serving Nairobi, Machakos, Kiambu, Kajiado, and Kakamega—and expanding nationwide.</p>
+      <p>Landlords & Caretakers: List your vacant rental spaces 100% free on Keja Direct.</p>
+    </noscript>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
