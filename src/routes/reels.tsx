@@ -20,17 +20,17 @@ const reelsQuery = queryOptions({
 export const Route = createFileRoute("/reels")({
   head: () => ({
     meta: [
-      { title: "Reels — featured houses on Keja Direct" },
+      { title: "Featured — verified houses & shops on Keja Direct" },
       {
         name: "description",
         content:
-          "Swipe through featured rental listings with GPS-stamped proof videos on Keja Direct.",
+          "Browse featured rental listings from verified hosts with GPS-stamped proof videos on Keja Direct.",
       },
-      { property: "og:title", content: "Reels — featured houses on Keja Direct" },
+      { property: "og:title", content: "Featured — verified houses & shops on Keja Direct" },
       {
         property: "og:description",
         content:
-          "Swipe through featured rental listings with GPS-stamped proof videos on Keja Direct.",
+          "Browse featured rental listings from verified hosts with GPS-stamped proof videos on Keja Direct.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -55,8 +55,8 @@ function Reels() {
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-3">
         <p className="text-sm font-bold text-primary">Keja Direct</p>
-        <h1 className="text-2xl font-bold">Reels</h1>
-        <p className="text-sm text-muted-foreground">Featured houses and shops.</p>
+        <h1 className="text-2xl font-bold">Featured</h1>
+        <p className="text-sm text-muted-foreground">Verified houses and shops.</p>
       </header>
       <RenterSafetyNote className="mb-3" />
       {reels.length === 0 ? (
@@ -85,7 +85,7 @@ function Reels() {
                   <p className="text-base font-semibold">{l.title}</p>
                   {isBoosted(l) && (
                     <span className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
-                      Featured
+                      ✓ Verified
                     </span>
                   )}
                 </div>
