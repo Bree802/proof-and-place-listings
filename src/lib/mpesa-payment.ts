@@ -11,12 +11,12 @@ export const MPESA_PLANS = {
     successMessage: "Payment confirmed. All host contacts are unlocked for 30 days.",
   },
   HOST_FEATURED_REEL: {
-    label: "Host Featured Reel",
-    shortLabel: "Feature on Reels",
+    label: "Featured Host & Verified Badge",
+    shortLabel: "Get Featured + Verified Badge",
     amountKsh: 1000,
     durationLabel: "30 days",
     expiryField: "featured_reel_expires_at",
-    successMessage: "Payment confirmed. Your Featured Reel boost is active for 30 days.",
+    successMessage: "Payment confirmed. Your Featured listing boost and Verified badge are active for 30 days.",
   },
 } as const;
 
