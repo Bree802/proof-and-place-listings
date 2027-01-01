@@ -3,6 +3,26 @@ export const CLIP_OPTIONS = [10,30,60];
 export const CLIP_DEFAULT = 60;
 export const MAX_CLIP_BYTES = 30 * 1024 * 1024;
 
+export function cameraErrorDetails(error: unknown) {
+  if (typeof error !== "object" || error === null) {
+    return { name: "UnknownError", message: "No additional error details were provided." };
+  }
+
+  const name = "name" in error && typeof error.name === "string" ? error.name : "UnknownError";
+  const message = "message" in error && typeof error.message === "string"
+    ? error.message
+    : "No additional error details were provided.";
+  return { name, message };
+}
+
+export function cameraErrorMessage(error: unknown) {
+  const { name, message } = cameraErrorDetails(error);
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Camera permission was denied. Allow camera access in your browser settings, then tap Retry.";
+  }
+  return `Camera error (${name}): ${message} Check that the camera is available and supported, then tap Retry.`;
+}
+
 export function validGPS(lat: number, lng: number, accuracy: number) {
   return Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180 && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= MAX_ACCURACY;
 }
