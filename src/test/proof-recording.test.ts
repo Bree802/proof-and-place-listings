@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLIP_DEFAULT, CLIP_OPTIONS, validGPS, recordingDimensions, remainingSeconds } from "@/lib/proof-recording";
+import { CLIP_DEFAULT, CLIP_OPTIONS, validGPS, recordingDimensions, remainingSeconds, cameraErrorDetails, cameraErrorMessage } from "@/lib/proof-recording";
 
 describe("Proof recording requirements", () => {
   it("defaults to 60 seconds and never offers longer clips", () => {
@@ -14,6 +14,16 @@ describe("Proof recording requirements", () => {
   });
   it("records portrait at 720 by 1280", () => {
     expect(recordingDimensions(480, 640)).toEqual({ width: 720, height: 1280 });
+  });
+  it("shows permission guidance only for permission errors", () => {
+    expect(cameraErrorMessage({ name: "NotAllowedError", message: "denied" })).toContain("Camera permission was denied.");
+    expect(cameraErrorMessage({ name: "PermissionDeniedError", message: "denied" })).toContain("Camera permission was denied.");
+    expect(cameraErrorMessage({ name: "NotReadableError", message: "device busy" })).toContain("Camera error (NotReadableError): device busy");
+    expect(cameraErrorMessage({ name: "NotFoundError", message: "no camera" })).toContain("Camera error (NotFoundError): no camera");
+  });
+  it("identifies overconstrained errors for the camera fallback", () => {
+    expect(cameraErrorDetails({ name: "OverconstrainedError", message: "facingMode" }).name).toBe("OverconstrainedError");
+    expect(cameraErrorMessage({ name: "OverconstrainedError", message: "facingMode" })).toContain("Camera error (OverconstrainedError): facingMode");
   });
   it("allows 50 metre GPS accuracy but rejects anything worse or invalid", () => {
     expect(validGPS(-1.2921, 36.8219, 50)).toBe(true);

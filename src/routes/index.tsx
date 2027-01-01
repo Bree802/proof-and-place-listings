@@ -9,7 +9,7 @@ import fixWebmDuration from "fix-webm-duration";
 import { describeSaveError, type SaveStep } from "@/lib/save-error";
 import { useAppwriteAccount } from "@/components/appwrite-account-context";
 import { unitsSchema } from "@/lib/availability";
-import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, assessGps, addGpsSample, GPS_WARMUP_MS, type GpsAssessment, type GpsSample } from "@/lib/proof-recording";
+import { MAX_ACCURACY, CLIP_OPTIONS, CLIP_DEFAULT, MAX_CLIP_BYTES, validGPS, recordingDimensions, remainingSeconds, createRecorder, assessGps, addGpsSample, cameraErrorDetails, cameraErrorMessage, GPS_WARMUP_MS, type GpsAssessment, type GpsSample } from "@/lib/proof-recording";
 import { createListing } from "@/lib/listings.api";
 
 export const Route = createFileRoute("/")({
@@ -29,14 +29,6 @@ export const Route = createFileRoute("/")({
 const newCode = () => String(Math.floor(1000 + Math.random() * 9000));
 type Capture = { blob: Blob; url: string; ext: string; type: string; lat: number; lng: number; acc: number; code: string };
 const clipLabel = (s: number) => `${s} sec`;
-
-function cameraError(e: unknown): string {
-  const name = (e as { name?: string })?.name;
-  if (name === "NotAllowedError") return "Camera permission was denied. Allow camera access in your browser settings, then tap Retry.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera was found on this device.";
-  if (name === "NotReadableError") return "The camera is being used by another app. Close it and tap Retry.";
-  return "Could not start the camera. Tap Retry.";
-}
 
 function geoError(e: GeolocationPositionError): string {
   if (e.code === e.PERMISSION_DENIED) return "Location permission was denied. Allow location access to record the proof video.";
@@ -146,10 +138,16 @@ function AddListing() {
     if (!navigator.mediaDevices?.getUserMedia) return setCamErr("This browser does not support the live camera.");
     if (typeof MediaRecorder === "undefined") return setCamErr("This browser cannot record video. Try Chrome or an updated Safari.");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: true,
+        });
+      } catch (e) {
+        if (cameraErrorDetails(e).name !== "OverconstrainedError") throw e;
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      }
       if (!mountedRef.current || request !== cameraRequestRef.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -178,7 +176,7 @@ function AddListing() {
       rafRef.current = requestAnimationFrame(drawLoop);
     } catch (e) {
       stopCamera();
-      if (mountedRef.current) setCamErr(cameraError(e));
+      if (mountedRef.current) setCamErr(cameraErrorMessage(e));
     }
   };
 
