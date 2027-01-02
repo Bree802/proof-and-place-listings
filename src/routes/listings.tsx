@@ -14,6 +14,7 @@ import { MpesaPaymentModal } from "@/components/mpesa-payment-modal";
 import { hasActivePlan } from "@/lib/mpesa-payment";
 import type { Listing } from "@/lib/listings";
 import { DownloadSocialVideoButton } from "@/components/download-social-video-button";
+import { toast } from "sonner";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -68,6 +69,26 @@ function ReportForm({ listingId }: { listingId: string }) {
   );
 }
 
+function CopyListingLinkButton({ listingId }: { listingId: string }) {
+  const copyLink = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");
+      const url = new URL("/", window.location.origin);
+      url.searchParams.set("listing", listingId);
+      await navigator.clipboard.writeText(url.toString());
+      toast.success("Link copied!");
+    } catch {
+      toast.error("Could not copy the link. Please try again.");
+    }
+  };
+
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>
+      Copy link
+    </Button>
+  );
+}
+
 export const Route = createFileRoute("/listings")({
   head: () => ({
     meta: [
@@ -92,6 +113,11 @@ function Listings() {
   const contactsUnlocked = hasActivePlan(profile, "TENANT_UNLOCK");
   const [agreed, setAgreed] = useState(false);
   const [activeSearch, setActiveSearch] = useState<ActiveLocationSearch | null>(null);
+  const [highlightedListingId, setHighlightedListingId] = useState<string | null>(null);
+  const requestedListingId =
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("listing");
   useEffect(() => { setAgreed(localStorage.getItem("keja-direct:terms-agreed:v1") === "yes"); }, []);
   const toggleAgreed = (value: boolean) => { setAgreed(value); localStorage.setItem("keja-direct:terms-agreed:v1", value ? "yes" : "no"); };
   const visibleListings = useMemo<Array<{ listing: Listing; distanceKm: number | null }>>(
@@ -100,6 +126,19 @@ function Listings() {
       : data.map((listing) => ({ listing, distanceKm: null })),
     [activeSearch, data],
   );
+  useEffect(() => {
+    if (!agreed || !requestedListingId) return;
+    const card = document.getElementById(`listing-${requestedListingId}`);
+    if (!card) return;
+
+    setHighlightedListingId(requestedListingId);
+    const frame = requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "center" }));
+    const timeout = window.setTimeout(() => setHighlightedListingId(null), 3000);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+    };
+  }, [agreed, requestedListingId, visibleListings]);
   return (
     <main className="mx-auto max-w-md p-4 pb-12">
       <header className="mb-4 flex items-center justify-between">
@@ -126,7 +165,7 @@ function Listings() {
         {visibleListings.length === 0 && <p className="text-muted-foreground">{activeSearch ? "No available listings in this search area. Try a wider radius or another location." : "No available listings yet."}</p>}
         <ul className="space-y-4">
           {visibleListings.map(({ listing: l, distanceKm: distance }) => (
-            <li key={l.id} id={`listing-${l.id}`} className="scroll-mt-4 overflow-hidden rounded-lg border bg-card">
+            <li key={l.id} id={`listing-${l.id}`} className={`scroll-mt-4 overflow-hidden rounded-lg border bg-card transition-shadow ${highlightedListingId === l.id ? "ring-4 ring-primary shadow-lg" : ""}`}>
               <ProofVideo path={l.video_path} title={l.title} />
               <div className="space-y-1 p-3 text-sm">
                 <p className="text-base font-semibold">{l.title}</p>
@@ -138,6 +177,7 @@ function Listings() {
                 <p>{l.available_units} units available</p>
                 <p className="text-xs text-muted-foreground">Availability updated: {l.availability_updated_at ? new Date(l.availability_updated_at).toLocaleString("en-KE") : "Not confirmed"}</p>
                 <p className="break-all text-xs text-muted-foreground">Listing reference: {l.id}</p>
+                <CopyListingLinkButton listingId={l.id} />
                 {contactsUnlocked ? <>
                   {profile?.contact_unlock_expires_at && <p className="text-xs text-primary">Contacts unlocked until {new Date(profile.contact_unlock_expires_at).toLocaleDateString("en-KE")}</p>}
                   <p>Primary contact: <a className="text-primary underline" href={`tel:${l.phone}`}>{l.phone}</a></p>
