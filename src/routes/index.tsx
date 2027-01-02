@@ -83,6 +83,13 @@ function AddListing() {
   const [camReady, setCamReady] = useState(false);
   const [busy, setBusy] = useState<null | "gps" | "rec" | "save">(null);
   const [left, setLeft] = useState(0);
+
+  useEffect(() => {
+    const listingId = new URLSearchParams(window.location.search).get("listing");
+    if (listingId) {
+      window.location.replace(`/listings?${new URLSearchParams({ listing: listingId })}`);
+    }
+  }, []);
   const [secs, setSecs] = useState(CLIP_DEFAULT);
   const stopRef = useRef<(() => void) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

@@ -4,6 +4,7 @@ import { appwriteStorage, VIDEOS_BUCKET_ID } from "@/integrations/appwrite/clien
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const FPS = 30;
+const OVERLAY_FONT = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 export function socialVideoMimeType(): string {
   if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
@@ -41,7 +42,7 @@ function drawSocialFrame(
   video: HTMLVideoElement,
   listing: Listing,
 ) {
-  const scale = Math.max(WIDTH / video.videoWidth, HEIGHT / video.videoHeight);
+  const scale = Math.max(WIDTH / video.videoWidth, HEIGHT / video.videoHeight) * 1.08;
   const drawWidth = video.videoWidth * scale;
   const drawHeight = video.videoHeight * scale;
   context.drawImage(
@@ -65,15 +66,15 @@ function drawSocialFrame(
 
   context.fillStyle = "rgba(8, 14, 24, 0.88)";
   context.beginPath();
-  context.roundRect(64, 112, 730, 570, 28);
+  context.roundRect(64, 112, 730, 438, 28);
   context.fill();
   context.fillStyle = "#ffffff";
   context.textBaseline = "top";
-  context.font = "700 50px system-ui, sans-serif";
+  context.font = `700 50px ${OVERLAY_FONT}`;
   context.fillText(title, 104, 158, 650);
-  context.font = "600 38px system-ui, sans-serif";
+  context.font = `700 38px ${OVERLAY_FONT}`;
   context.fillText(`${rent} • ${deposit}`, 104, 258, 650);
-  context.font = "500 36px system-ui, sans-serif";
+  context.font = `700 36px ${OVERLAY_FONT}`;
   context.fillText(`${units} • ${amenities}`, 104, 346, 650);
 
   context.fillStyle = "rgba(12, 118, 83, 0.96)";
@@ -81,7 +82,7 @@ function drawSocialFrame(
   context.roundRect(104, 448, 460, 78, 39);
   context.fill();
   context.fillStyle = "#ffffff";
-  context.font = "700 30px system-ui, sans-serif";
+  context.font = `700 30px ${OVERLAY_FONT}`;
   context.fillText(`GPS Verified • ${date}`, 132, 471, 405);
 
   context.fillStyle = "rgba(8, 14, 24, 0.9)";
@@ -89,8 +90,8 @@ function drawSocialFrame(
   context.roundRect(64, 1260, 660, 82, 41);
   context.fill();
   context.fillStyle = "#ffffff";
-  context.font = "700 29px system-ui, sans-serif";
-  context.fillText("Unlock host contact on kejadirect.store", 96, 1285, 600);
+  context.font = `700 29px ${OVERLAY_FONT}`;
+  context.fillText("Link in bio • kejadirect.store", 96, 1285, 600);
 }
 
 export async function downloadSocialVideo(
