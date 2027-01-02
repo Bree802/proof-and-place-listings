@@ -4,6 +4,7 @@ import type { AppwriteUserRole } from "@/lib/mpesa-payment";
 
 export type AppwriteAccountValue = {
   userId: string | null;
+  userLabels: string[];
   profile: AppwriteProfileDocument | null;
   ready: boolean;
   requireUserId: () => Promise<string>;

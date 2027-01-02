@@ -13,6 +13,7 @@ import { AppwriteAccountContext } from "@/components/appwrite-account-context";
 
 export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
+  const [userLabels, setUserLabels] = useState<string[]>([]);
   const [profile, setProfile] = useState<AppwriteProfileDocument | null>(null);
   const [ready, setReady] = useState(false);
   const mounted = useRef(true);
@@ -36,13 +37,17 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     appwriteAccount
       .get()
       .then(async (user) => {
-        if (mounted.current) setUserId(user.$id);
+        if (mounted.current) {
+          setUserId(user.$id);
+          setUserLabels(user.labels);
+        }
         await refreshProfile(user.$id);
       })
       .catch(() => {
         // No Appwrite session yet. The existing Keja Direct sign-in remains untouched.
         if (mounted.current) {
           setUserId(null);
+          setUserLabels([]);
           setProfile(null);
         }
       })
@@ -57,7 +62,10 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
   const requireUserId = useCallback(async () => {
     try {
       const user = await appwriteAccount.get();
-      if (mounted.current) setUserId(user.$id);
+      if (mounted.current) {
+        setUserId(user.$id);
+        setUserLabels(user.labels);
+      }
       return user.$id;
     } catch {
       throw new Error("Sign in with your Appwrite email and password before paying.");
@@ -70,6 +78,7 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     if (existing) {
       if (mounted.current) {
         setUserId(user.$id);
+        setUserLabels(user.labels);
         setProfile(existing);
       }
       return existing;
@@ -83,6 +92,7 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     );
     if (mounted.current) {
       setUserId(user.$id);
+      setUserLabels(user.labels);
       setProfile(created);
     }
     return created;
@@ -92,7 +102,10 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       await appwriteAccount.createEmailPasswordSession(email, password);
       const user = await appwriteAccount.get();
-      if (mounted.current) setUserId(user.$id);
+      if (mounted.current) {
+        setUserId(user.$id);
+        setUserLabels(user.labels);
+      }
       return refreshProfile(user.$id);
     },
     [refreshProfile],
@@ -108,6 +121,7 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
         await appwriteAccount.deleteSession("current").catch(() => undefined);
         if (mounted.current) {
           setUserId(null);
+          setUserLabels([]);
           setProfile(null);
         }
         throw error;
@@ -120,6 +134,7 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     await appwriteAccount.deleteSession("current");
     if (mounted.current) {
       setUserId(null);
+      setUserLabels([]);
       setProfile(null);
     }
   }, []);
@@ -128,6 +143,7 @@ export function AppwriteAccountProvider({ children }: { children: ReactNode }) {
     <AppwriteAccountContext.Provider
       value={{
         userId,
+        userLabels,
         profile,
         ready,
         requireUserId,

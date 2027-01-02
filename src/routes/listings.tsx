@@ -13,6 +13,7 @@ import { useMpesaPayment } from "@/hooks/use-mpesa-payment";
 import { MpesaPaymentModal } from "@/components/mpesa-payment-modal";
 import { hasActivePlan } from "@/lib/mpesa-payment";
 import type { Listing } from "@/lib/listings";
+import { DownloadSocialVideoButton } from "@/components/download-social-video-button";
 
 const listingsQuery = queryOptions({
   queryKey: ["listings"],
@@ -85,7 +86,8 @@ export const Route = createFileRoute("/listings")({
 function Listings() {
   const { data } = useSuspenseQuery(listingsQuery);
   const client = useQueryClient();
-  const { profile } = useAppwriteAccount();
+  const { profile, userLabels } = useAppwriteAccount();
+  const isAdmin = userLabels.includes("admin");
   const payment = useMpesaPayment();
   const contactsUnlocked = hasActivePlan(profile, "TENANT_UNLOCK");
   const [agreed, setAgreed] = useState(false);
@@ -149,6 +151,7 @@ function Listings() {
                   {l.latitude.toFixed(6)}, {l.longitude.toFixed(6)} ±{Math.round(l.accuracy_m)} m · code {l.capture_code}
                 </p>
                 <p className="text-xs text-muted-foreground">Saved {new Date(l.created_at).toLocaleString("en-KE")} (server time)</p>
+                {isAdmin && <DownloadSocialVideoButton listing={l} />}
                 <ReportForm listingId={l.id} />
                  
               </div>
